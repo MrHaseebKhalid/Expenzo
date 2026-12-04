@@ -70,3 +70,64 @@ lib/
 ├── utils/                  # Named route definitions and app helpers
 └── widgets/                # Reusable UI components
 ```
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- **Flutter SDK** (with Dart SDK `^3.9.0`)
+- **Android Studio / Xcode** (for Android or iOS builds)
+- A configured **Firebase** project (Authentication, Cloud Firestore, Storage, Analytics, Crashlytics)
+
+### Installation & Running
+
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/MrHaseebKhalid/expenzo-flutter.git
+   cd expenzo-flutter
+   ```
+
+2. **Install dependencies:**
+   ```bash
+   flutter pub get
+   ```
+
+3. **Generate Hive adapters (if modifying models):**
+   ```bash
+   dart run build_runner build --delete-conflicting-outputs
+   ```
+
+4. **Run the app:**
+   ```bash
+   flutter run
+   ```
+
+5. **Run tests:**
+   ```bash
+   flutter test
+   ```
+
+---
+
+## Firebase & Deep Link Setup
+
+- **Android:** Place your Firebase config at `android/app/google-services.json`.
+- **iOS:** Place your Firebase config at `ios/Runner/GoogleService-Info.plist`.
+- **Deep Linking (Password Reset & Email Verification):** Follow [FIREBASE_DEEP_LINK_SETUP.md](./FIREBASE_DEEP_LINK_SETUP.md) for Android App Links and iOS Universal Links configuration.
+- **Security Tip:** Enforce strict Firestore and Storage Security Rules (and enable Firebase App Check) before shipping to production.
+
+---
+
+## Documentation
+
+- [Architecture Overview](./architecture.md)
+- [Development Roadmap](./development-roadmap.md)
+- [Firebase Deep Link Setup](./FIREBASE_DEEP_LINK_SETUP.md)
+
+---
+
+## Author
+
+Built by [**Haseeb Khalid**](https://github.com/MrHaseebKhalid) · [mrhaseebkhalid.com](https://mrhaseebkhalid.com)
