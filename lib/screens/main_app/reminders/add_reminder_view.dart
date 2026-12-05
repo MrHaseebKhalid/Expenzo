@@ -4,8 +4,10 @@ import "package:expenzo/resources/resources.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_button.dart";
 import "package:expenzo/widgets/my_text_field.dart";
+import "package:expenzo/widgets/selection_bottom_sheet.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/flutter_svg.dart";
+import "package:intl/intl.dart";
 
 class AddReminderView extends StatefulWidget {
   const AddReminderView({super.key});
@@ -15,12 +17,75 @@ class AddReminderView extends StatefulWidget {
 }
 
 class _AddReminderViewState extends State<AddReminderView> {
+  final _formKey = GlobalKey<FormState>();
   final TextEditingController _expenseNameController = TextEditingController();
   final TextEditingController _expenseAmountController =
       TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
-  final String _category = "";
-  final String _expenseDate = "Today (default)";
+
+  String _category = "";
+  DateTime _selectedDate = DateTime.now();
+
+  String get _formattedDate {
+    final now = DateTime.now();
+    final isToday =
+        _selectedDate.year == now.year &&
+        _selectedDate.month == now.month &&
+        _selectedDate.day == now.day;
+    final formatted = DateFormat("dd/MM/yyyy").format(_selectedDate);
+    return isToday ? "Today ($formatted)" : formatted;
+  }
+
+  Future<void> _pickFinalDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: DateTime(now.year + 5),
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedDate = picked);
+    }
+  }
+
+  Future<void> _pickCategory() async {
+    final picked = await showSelectionBottomSheet<String>(
+      context: context,
+      title: "Select Category",
+      options: buildCategorySelectionOptions(),
+      selectedValue: _category.isEmpty ? null : _category,
+    );
+    if (picked != null && mounted) {
+      setState(() => _category = picked);
+    }
+  }
+
+  void _handleSubmit() {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    if (_category.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text("Please select a category"),
+          backgroundColor: R.colors.redColor,
+        ),
+      );
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          "Reminder \"${_expenseNameController.text.trim()}\" scheduled for $_formattedDate",
+        ),
+        backgroundColor: R.colors.secondaryColor,
+      ),
+    );
+    Navigator.of(context).pop();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,79 +107,102 @@ class _AddReminderViewState extends State<AddReminderView> {
                 horizontal: FetchPixels.getPixelWidth(20),
                 vertical: FetchPixels.getPixelHeight(20),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      simpleText(
-                        "Never miss an important expense",
-                        style: R.textStyle.mediumInter().copyWith(
-                          fontSize: 14,
-                          color: R.colors.dimTextColor,
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        simpleText(
+                          "Never miss an important expense",
+                          style: R.textStyle.mediumInter().copyWith(
+                            fontSize: 14,
+                            color: R.colors.dimTextColor,
+                          ),
                         ),
-                      ),
-                      getHorSpace(10),
-                      SvgPicture.asset(
-                        R.icons.notificationBellIcon,
-                        colorFilter: ColorFilter.mode(
-                          R.colors.primaryColor,
-                          BlendMode.srcIn,
+                        getHorSpace(10),
+                        SvgPicture.asset(
+                          R.icons.notificationBellIcon,
+                          colorFilter: ColorFilter.mode(
+                            R.colors.primaryColor,
+                            BlendMode.srcIn,
+                          ),
+                          height: FetchPixels.getPixelHeight(16),
                         ),
-                        height: FetchPixels.getPixelHeight(16),
-                      ),
-                    ],
-                  ),
-                  getVerSpace(30),
-                  getTextFieldText("Reminder name"),
-                  getVerSpace(10),
-                  MyTextField(
-                    prefixSvgIconPath: R.icons.alarmClockIcon,
-                    showText: "e.g., Electricity bill",
-                    controller: _expenseNameController,
-                    context: context,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter expense name';
-                      }
-                      return null;
-                    },
-                  ),
-                  getVerSpace(20),
-
-                  getTextFieldText("Final Date"),
-                  getVerSpace(10),
-                  _buildDropdownField(
-                    placeholder: "Today (default)",
-                    value: _expenseDate,
-                    iconPath: R.icons.calenderIcon,
-                    onTap: () {},
-                  ),
-                  getVerSpace(20),
-                  getTextFieldText("Category"),
-                  getVerSpace(10),
-                  _buildDropdownField(
-                    placeholder: "Select Category",
-                    value: _category,
-                    iconPath: R.icons.categoryIcon,
-                    onTap: () {},
-                  ),
-                  getVerSpace(20),
-                  getTextFieldText("Description (optional)"),
-                  getVerSpace(10),
-                  MyTextField(
-                    prefixSvgIconPath: R.icons.descriptionIcon,
-                    showText: "e.g., San Francisco House March bill",
-                    controller: _descriptionController,
-                    context: context,
-                    validator: (value) {
-                      return null;
-                    },
-                  ),
-                  getVerSpace(40),
-                  MyButton(buttonText: "Add Expense", onTap: () {}),
-                  getVerSpace(30),
-                ],
+                      ],
+                    ),
+                    getVerSpace(30),
+                    getTextFieldText("Reminder name"),
+                    getVerSpace(10),
+                    MyTextField(
+                      prefixSvgIconPath: R.icons.alarmClockIcon,
+                      showText: "e.g., Electricity bill",
+                      controller: _expenseNameController,
+                      context: context,
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Please enter reminder name';
+                        }
+                        return null;
+                      },
+                    ),
+                    getVerSpace(20),
+                    getTextFieldText("Reminder amount"),
+                    getVerSpace(10),
+                    MyTextField(
+                      prefixSvgIconPath: R.icons.priceTagIcon,
+                      showText: "e.g., 45.00",
+                      controller: _expenseAmountController,
+                      context: context,
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Please enter reminder amount';
+                        }
+                        final cleaned = value.trim().replaceAll("\$", "");
+                        final amount = double.tryParse(cleaned);
+                        if (amount == null || amount <= 0) {
+                          return 'Enter a valid amount greater than 0';
+                        }
+                        return null;
+                      },
+                    ),
+                    getVerSpace(20),
+                    getTextFieldText("Final Date"),
+                    getVerSpace(10),
+                    _buildDropdownField(
+                      placeholder: "Today (default)",
+                      value: _formattedDate,
+                      iconPath: R.icons.calenderIcon,
+                      onTap: _pickFinalDate,
+                    ),
+                    getVerSpace(20),
+                    getTextFieldText("Category"),
+                    getVerSpace(10),
+                    _buildDropdownField(
+                      placeholder: "Select Category",
+                      value: _category,
+                      iconPath: R.icons.categoryIcon,
+                      onTap: _pickCategory,
+                    ),
+                    getVerSpace(20),
+                    getTextFieldText("Description (optional)"),
+                    getVerSpace(10),
+                    MyTextField(
+                      prefixSvgIconPath: R.icons.descriptionIcon,
+                      showText: "e.g., San Francisco House March bill",
+                      controller: _descriptionController,
+                      moveNext: false,
+                      context: context,
+                      validator: (value) {
+                        return null;
+                      },
+                    ),
+                    getVerSpace(40),
+                    MyButton(buttonText: "Add Reminder", onTap: _handleSubmit),
+                    getVerSpace(30),
+                  ],
+                ),
               ),
             ),
           ),
