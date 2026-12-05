@@ -11,8 +11,9 @@ import "../../../resources/resources.dart";
 
 class SemiCircle extends StatefulWidget {
   final bool isOpen;
+  final VoidCallback? onItemSelected;
 
-  const SemiCircle({super.key, required this.isOpen});
+  const SemiCircle({super.key, required this.isOpen, this.onItemSelected});
 
   @override
   State<SemiCircle> createState() => SemiCircleState();
@@ -67,76 +68,84 @@ class SemiCircleState extends State<SemiCircle>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: animationController,
-      builder: (context, child) {
-        return Transform.scale(
-          scale: scaleAnimation.value,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              CustomPaint(
-                size: Size(
-                  FetchPixels.getPixelWidth(330),
-                  FetchPixels.getPixelHeight(230),
+    return IgnorePointer(
+      ignoring: !widget.isOpen,
+      child: AnimatedBuilder(
+        animation: animationController,
+        builder: (context, child) {
+          return Transform.scale(
+            scale: scaleAnimation.value,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                CustomPaint(
+                  size: Size(
+                    FetchPixels.getPixelWidth(330),
+                    FetchPixels.getPixelHeight(230),
+                  ),
+                  painter: MyPainter(),
                 ),
-                painter: MyPainter(),
-              ),
-              Positioned(
-                bottom: FetchPixels.getPixelHeight(165),
-                child: FadeTransition(
-                  opacity: opacityAnimation,
-                  child: Row(
-                    spacing: FetchPixels.getPixelWidth(125),
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      GestureDetector(
-                        onTap: () {
-                          Constant.navigateToRoute(context, Routes.setBudget);
-                        },
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            SvgPicture.asset(R.icons.setBudgetIcon),
-                            getVerSpace(5),
-                            simpleText(
-                              "Set Budget",
-                              style: R.textStyle.regularInter().copyWith(
-                                fontSize: 13,
+                Positioned(
+                  bottom: FetchPixels.getPixelHeight(165),
+                  child: FadeTransition(
+                    opacity: opacityAnimation,
+                    child: Row(
+                      spacing: FetchPixels.getPixelWidth(125),
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        GestureDetector(
+                          onTap: () {
+                            widget.onItemSelected?.call();
+                            Constant.navigateToRoute(context, Routes.setBudget);
+                          },
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              SvgPicture.asset(R.icons.setBudgetIcon),
+                              getVerSpace(5),
+                              simpleText(
+                                "Set Budget",
+                                style: R.textStyle.regularInter().copyWith(
+                                  fontSize: 13,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      GestureDetector(
-                        onTap: () {
-                          Constant.navigateToRoute(context, Routes.addExpense);
-                        },
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            SvgPicture.asset(R.icons.addExpenseIcon),
-                            getVerSpace(5),
-                            simpleText(
-                              "Add Expense",
-                              style: R.textStyle.regularInter().copyWith(
-                                fontSize: 13,
+                        GestureDetector(
+                          onTap: () {
+                            widget.onItemSelected?.call();
+                            Constant.navigateToRoute(
+                              context,
+                              Routes.addExpense,
+                            );
+                          },
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              SvgPicture.asset(R.icons.addExpenseIcon),
+                              getVerSpace(5),
+                              simpleText(
+                                "Add Expense",
+                                style: R.textStyle.regularInter().copyWith(
+                                  fontSize: 13,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-        );
-      },
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -144,34 +153,29 @@ class SemiCircleState extends State<SemiCircle>
 class MyPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    Paint paint = Paint()
+    final strokeWidth = FetchPixels.getPixelWidth(95);
+    final Paint shadowPaint = Paint()
+      ..color = R.colors.blackColor.withValues(alpha: 0.14)
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12);
+
+    final Paint paint = Paint()
       ..color = Colors.white
-      ..strokeWidth = FetchPixels.getPixelWidth(95)
+      ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke;
 
-    Path path = Path();
-
-    double maxWidth = size.width * FetchPixels.getPixelWidth(0.8);
-    double maxHeight = size.height;
-
-    Offset center = Offset(size.width / 2, size.height / 2);
-
-    canvas.drawShadow(
-      path,
-      R.colors.blackColor.withValues(alpha: Constant.getOpacityValues(100)),
-      20.0,
-      false,
+    final double maxWidth = size.width * FetchPixels.getPixelWidth(0.8);
+    final double maxHeight = size.height;
+    final Offset center = Offset(size.width / 2, size.height / 2);
+    final Rect arcRect = Rect.fromCenter(
+      center: center,
+      width: maxWidth,
+      height: maxHeight,
     );
 
-    canvas.drawArc(
-      Rect.fromCenter(center: center, width: maxWidth, height: maxHeight),
-      math.pi,
-      math.pi,
-      false,
-      paint,
-    );
-
-    canvas.drawPath(path, paint);
+    canvas.drawArc(arcRect, math.pi, math.pi, false, shadowPaint);
+    canvas.drawArc(arcRect, math.pi, math.pi, false, paint);
   }
 
   @override

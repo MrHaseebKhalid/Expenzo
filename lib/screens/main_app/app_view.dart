@@ -24,14 +24,27 @@ class AppView extends StatefulWidget {
 class _AppViewState extends State<AppView> {
   bool isOpen = false;
 
+  int? _lastPageIndex;
+
+  void _closeMenu() {
+    if (isOpen) {
+      setState(() {
+        isOpen = false;
+      });
+    }
+  }
+
   PreferredSizeWidget _buildResponsiveAppBar(BuildContext context, int index) {
     final screenWidth = FetchPixels.width;
     final titleFontSize = screenWidth < 360 ? 18.0 : 21.0;
+    final userFirstName = context.select<AuthProvider, String>(
+      (authProvider) => authProvider.userFirstName,
+    );
 
     switch (index) {
       case 0:
         return MyAppBar2(
-          titleText: "Hello, ${AuthProvider().userFirstName}",
+          titleText: "Hello, $userFirstName",
           titleFontSize: titleFontSize,
           isBellIcon: true,
           isSettingsIcon: true,
@@ -65,6 +78,12 @@ class _AppViewState extends State<AppView> {
     final currentPageIndex = context.select<AppProvider, int>(
       (appProvider) => appProvider.currentPageIndex,
     );
+    if (_lastPageIndex != null && _lastPageIndex != currentPageIndex && isOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _closeMenu();
+      });
+    }
+    _lastPageIndex = currentPageIndex;
 
     return Scaffold(
       appBar: _buildResponsiveAppBar(context, currentPageIndex),
@@ -108,11 +127,31 @@ class _AppViewState extends State<AppView> {
             ),
           ),
 
+          Positioned.fill(
+            child: IgnorePointer(
+              ignoring: !isOpen,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _closeMenu,
+                child: AnimatedOpacity(
+                  opacity: isOpen ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 250),
+                  child: Container(
+                    color: R.colors.blackColor.withValues(alpha: 0.2),
+                  ),
+                ),
+              ),
+            ),
+          ),
+
           Positioned(
             bottom: FetchPixels.getPixelHeight(-120),
             left: FetchPixels.getPixelWidth(0),
             right: FetchPixels.getPixelWidth(0),
-            child: SemiCircle(isOpen: isOpen),
+            child: SemiCircle(
+              isOpen: isOpen,
+              onItemSelected: _closeMenu,
+            ),
           ),
         ],
       ),
