@@ -5,6 +5,7 @@ import "package:expenzo/resources/resources.dart";
 import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_container.dart";
+import "package:expenzo/widgets/selection_bottom_sheet.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/svg.dart";
 
@@ -19,6 +20,40 @@ class _NotificationsViewState extends State<NotificationsView> {
   bool updatesEnabled = false;
   bool notificationsEnabled = true;
   bool inAppNotificationsEnabled = true;
+
+  TimeOfDay _reminderTime = const TimeOfDay(hour: 11, minute: 0);
+  String _reminderFrequency = "Daily (Default)";
+  String _budgetAlert = "When 90% Full";
+  String _expenseAlert = "When near exceeding";
+
+  String get _formattedReminderTime => _reminderTime.format(context);
+
+  Future<void> _pickReminderTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _reminderTime,
+    );
+    if (picked != null && mounted) {
+      setState(() => _reminderTime = picked);
+    }
+  }
+
+  Future<void> _pickOption({
+    required String title,
+    required String currentValue,
+    required List<SelectionOption<String>> options,
+    required ValueChanged<String> onSelected,
+  }) async {
+    final picked = await showSelectionBottomSheet<String>(
+      context: context,
+      title: title,
+      options: options,
+      selectedValue: currentValue,
+    );
+    if (picked != null && mounted) {
+      setState(() => onSelected(picked));
+    }
+  }
 
   Widget _buildCustomSwitch({
     required bool isEnabled,
@@ -227,20 +262,87 @@ class _NotificationsViewState extends State<NotificationsView> {
                   ),
                   getVerSpace(25),
                   _buildDropdownCard(
-                    title: "Remainder time",
-                    value: "11:00 am (Default)",
+                    title: "Reminder time",
+                    value: _formattedReminderTime,
+                    onTap: _pickReminderTime,
                   ),
                   _buildDropdownCard(
-                    title: "Remainder Frequency",
-                    value: "Daily (Default)",
+                    title: "Reminder Frequency",
+                    value: _reminderFrequency,
+                    onTap: () => _pickOption(
+                      title: "Reminder Frequency",
+                      currentValue: _reminderFrequency,
+                      options: const [
+                        SelectionOption(
+                          value: "Daily (Default)",
+                          label: "Daily (Default)",
+                          icon: Icons.today_outlined,
+                        ),
+                        SelectionOption(
+                          value: "Every 3 Days",
+                          label: "Every 3 Days",
+                          icon: Icons.date_range_outlined,
+                        ),
+                        SelectionOption(
+                          value: "Weekly",
+                          label: "Weekly",
+                          icon: Icons.calendar_view_week_outlined,
+                        ),
+                      ],
+                      onSelected: (value) => _reminderFrequency = value,
+                    ),
                   ),
                   _buildDropdownCard(
                     title: "Budget Alerts",
-                    value: "When its 90% Full",
+                    value: _budgetAlert,
+                    onTap: () => _pickOption(
+                      title: "Budget Alert Threshold",
+                      currentValue: _budgetAlert,
+                      options: const [
+                        SelectionOption(
+                          value: "When 75% Full",
+                          label: "When 75% Full",
+                          icon: Icons.notifications_active_outlined,
+                        ),
+                        SelectionOption(
+                          value: "When 90% Full",
+                          label: "When 90% Full",
+                          icon: Icons.warning_amber_outlined,
+                        ),
+                        SelectionOption(
+                          value: "When Exceeded",
+                          label: "When Exceeded",
+                          icon: Icons.error_outline,
+                        ),
+                      ],
+                      onSelected: (value) => _budgetAlert = value,
+                    ),
                   ),
                   _buildDropdownCard(
                     title: "Expenses Alerts",
-                    value: "when near exceeding...",
+                    value: _expenseAlert,
+                    onTap: () => _pickOption(
+                      title: "Expense Alert Preference",
+                      currentValue: _expenseAlert,
+                      options: const [
+                        SelectionOption(
+                          value: "When near exceeding",
+                          label: "When near exceeding",
+                          icon: Icons.trending_up_outlined,
+                        ),
+                        SelectionOption(
+                          value: "On large expense",
+                          label: "On large expense",
+                          icon: Icons.receipt_long_outlined,
+                        ),
+                        SelectionOption(
+                          value: "Weekly summary only",
+                          label: "Weekly summary only",
+                          icon: Icons.summarize_outlined,
+                        ),
+                      ],
+                      onSelected: (value) => _expenseAlert = value,
+                    ),
                   ),
                   getVerSpace(10),
                   _buildToggleCard(
