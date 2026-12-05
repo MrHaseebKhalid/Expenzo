@@ -4,8 +4,10 @@ import "package:expenzo/resources/resources.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_button.dart";
 import "package:expenzo/widgets/my_text_field.dart";
+import "package:expenzo/widgets/selection_bottom_sheet.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/flutter_svg.dart";
+import "package:intl/intl.dart";
 
 class AddExpenseView extends StatefulWidget {
   const AddExpenseView({super.key});
@@ -15,13 +17,120 @@ class AddExpenseView extends StatefulWidget {
 }
 
 class _AddExpenseViewState extends State<AddExpenseView> {
+  final _formKey = GlobalKey<FormState>();
   final TextEditingController _expenseNameController = TextEditingController();
   final TextEditingController _expenseAmountController =
       TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
-  final String _paymentMethod = "";
-  final String _category = "";
-  final String _expenseDate = "Today (default)";
+
+  String _paymentMethod = "";
+  String _category = "";
+  DateTime _selectedDate = DateTime.now();
+
+  List<SelectionOption<String>> get _paymentMethodOptions => const [
+    SelectionOption(
+      value: "Cash",
+      label: "Cash",
+      icon: Icons.payments_outlined,
+    ),
+    SelectionOption(
+      value: "Card",
+      label: "Debit / Credit Card",
+      icon: Icons.credit_card_outlined,
+    ),
+    SelectionOption(
+      value: "Bank Transfer",
+      label: "Bank Transfer",
+      icon: Icons.account_balance_outlined,
+    ),
+    SelectionOption(
+      value: "Digital Wallet",
+      label: "Digital Wallet",
+      icon: Icons.account_balance_wallet_outlined,
+    ),
+  ];
+
+  String get _formattedDate {
+    final now = DateTime.now();
+    final isToday =
+        _selectedDate.year == now.year &&
+        _selectedDate.month == now.month &&
+        _selectedDate.day == now.day;
+    final formatted = DateFormat("dd/MM/yyyy").format(_selectedDate);
+    return isToday ? "Today ($formatted)" : formatted;
+  }
+
+  Future<void> _pickPaymentMethod() async {
+    final picked = await showSelectionBottomSheet<String>(
+      context: context,
+      title: "Select Payment Method",
+      options: _paymentMethodOptions,
+      selectedValue: _paymentMethod.isEmpty ? null : _paymentMethod,
+    );
+    if (picked != null && mounted) {
+      setState(() => _paymentMethod = picked);
+    }
+  }
+
+  Future<void> _pickCategory() async {
+    final picked = await showSelectionBottomSheet<String>(
+      context: context,
+      title: "Select Category",
+      options: buildCategorySelectionOptions(),
+      selectedValue: _category.isEmpty ? null : _category,
+    );
+    if (picked != null && mounted) {
+      setState(() => _category = picked);
+    }
+  }
+
+  Future<void> _pickExpenseDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: now,
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedDate = picked);
+    }
+  }
+
+  void _handleSubmit() {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    if (_paymentMethod.isEmpty) {
+      _showValidationSnackBar("Please select a payment method");
+      return;
+    }
+
+    if (_category.isEmpty) {
+      _showValidationSnackBar("Please select a category");
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          "Expense \"${_expenseNameController.text.trim()}\" ready for $_category",
+        ),
+        backgroundColor: R.colors.secondaryColor,
+      ),
+    );
+    Navigator.of(context).pop();
+  }
+
+  void _showValidationSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: R.colors.redColor,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,102 +152,111 @@ class _AddExpenseViewState extends State<AddExpenseView> {
                 horizontal: FetchPixels.getPixelWidth(20),
                 vertical: FetchPixels.getPixelHeight(20),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      simpleText(
-                        "Keep tracking of your spending",
-                        style: R.textStyle.mediumInter().copyWith(
-                          fontSize: 14,
-                          color: R.colors.dimTextColor,
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        simpleText(
+                          "Keep tracking of your spending",
+                          style: R.textStyle.mediumInter().copyWith(
+                            fontSize: 14,
+                            color: R.colors.dimTextColor,
+                          ),
                         ),
-                      ),
-                      getHorSpace(10),
-                      SvgPicture.asset(
-                        R.icons.coinsIcon,
-                        colorFilter: ColorFilter.mode(
-                          R.colors.primaryColor,
-                          BlendMode.srcIn,
+                        getHorSpace(10),
+                        SvgPicture.asset(
+                          R.icons.coinsIcon,
+                          colorFilter: ColorFilter.mode(
+                            R.colors.primaryColor,
+                            BlendMode.srcIn,
+                          ),
+                          height: FetchPixels.getPixelHeight(16),
                         ),
-                        height: FetchPixels.getPixelHeight(16),
-                      ),
-                    ],
-                  ),
-                  getVerSpace(30),
-                  getTextFieldText("Expense name"),
-                  getVerSpace(10),
-                  MyTextField(
-                    prefixSvgIconPath: R.icons.alarmClockIcon,
-                    showText: "e.g., Electricity bill",
-                    controller: _expenseNameController,
-                    context: context,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter expense name';
-                      }
-                      return null;
-                    },
-                  ),
-                  getVerSpace(20),
-                  getTextFieldText("Expense amount"),
-                  getVerSpace(10),
-                  MyTextField(
-                    prefixSvgIconPath: R.icons.priceTagIcon,
-                    showText: "e.g., \$23",
-                    controller: _expenseAmountController,
-                    context: context,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter expense amount';
-                      }
-                      return null;
-                    },
-                  ),
-                  getVerSpace(20),
-                  getTextFieldText("Payment method"),
-                  getVerSpace(10),
-                  _buildDropdownField(
-                    placeholder: "Select payment method",
-                    value: _paymentMethod,
-                    iconPath: R.icons.paymentMethodIcon,
-                    onTap: () {},
-                  ),
-                  getVerSpace(20),
-                  getTextFieldText("Category"),
-                  getVerSpace(10),
-                  _buildDropdownField(
-                    placeholder: "Select Category",
-                    value: _category,
-                    iconPath: R.icons.categoryIcon,
-                    onTap: () {},
-                  ),
-                  getVerSpace(20),
-                  getTextFieldText("Expense Date"),
-                  getVerSpace(10),
-                  _buildDropdownField(
-                    placeholder: "Today (default)",
-                    value: _expenseDate,
-                    iconPath: R.icons.calenderIcon,
-                    onTap: () {},
-                  ),
-                  getVerSpace(20),
-                  getTextFieldText("Description (optional)"),
-                  getVerSpace(10),
-                  MyTextField(
-                    prefixSvgIconPath: R.icons.descriptionIcon,
-                    showText: "e.g., San Francisco House March bill",
-                    controller: _descriptionController,
-                    context: context,
-                    validator: (value) {
-                      return null;
-                    },
-                  ),
-                  getVerSpace(40),
-                  MyButton(buttonText: "Add Expense", onTap: () {}),
-                  getVerSpace(30),
-                ],
+                      ],
+                    ),
+                    getVerSpace(30),
+                    getTextFieldText("Expense name"),
+                    getVerSpace(10),
+                    MyTextField(
+                      prefixSvgIconPath: R.icons.alarmClockIcon,
+                      showText: "e.g., Electricity bill",
+                      controller: _expenseNameController,
+                      context: context,
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Please enter expense name';
+                        }
+                        return null;
+                      },
+                    ),
+                    getVerSpace(20),
+                    getTextFieldText("Expense amount"),
+                    getVerSpace(10),
+                    MyTextField(
+                      prefixSvgIconPath: R.icons.priceTagIcon,
+                      showText: "e.g., 23.50",
+                      controller: _expenseAmountController,
+                      context: context,
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Please enter expense amount';
+                        }
+                        final cleaned = value.trim().replaceAll("\$", "");
+                        final amount = double.tryParse(cleaned);
+                        if (amount == null || amount <= 0) {
+                          return 'Enter a valid amount greater than 0';
+                        }
+                        return null;
+                      },
+                    ),
+                    getVerSpace(20),
+                    getTextFieldText("Payment method"),
+                    getVerSpace(10),
+                    _buildDropdownField(
+                      placeholder: "Select payment method",
+                      value: _paymentMethod,
+                      iconPath: R.icons.paymentMethodIcon,
+                      onTap: _pickPaymentMethod,
+                    ),
+                    getVerSpace(20),
+                    getTextFieldText("Category"),
+                    getVerSpace(10),
+                    _buildDropdownField(
+                      placeholder: "Select Category",
+                      value: _category,
+                      iconPath: R.icons.categoryIcon,
+                      onTap: _pickCategory,
+                    ),
+                    getVerSpace(20),
+                    getTextFieldText("Expense Date"),
+                    getVerSpace(10),
+                    _buildDropdownField(
+                      placeholder: "Today (default)",
+                      value: _formattedDate,
+                      iconPath: R.icons.calenderIcon,
+                      onTap: _pickExpenseDate,
+                    ),
+                    getVerSpace(20),
+                    getTextFieldText("Description (optional)"),
+                    getVerSpace(10),
+                    MyTextField(
+                      prefixSvgIconPath: R.icons.descriptionIcon,
+                      showText: "e.g., San Francisco House March bill",
+                      controller: _descriptionController,
+                      moveNext: false,
+                      context: context,
+                      validator: (value) {
+                        return null;
+                      },
+                    ),
+                    getVerSpace(40),
+                    MyButton(buttonText: "Add Expense", onTap: _handleSubmit),
+                    getVerSpace(30),
+                  ],
+                ),
               ),
             ),
           ),
