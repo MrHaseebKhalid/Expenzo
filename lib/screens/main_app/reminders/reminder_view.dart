@@ -2,30 +2,16 @@ import "package:dotted_border/dotted_border.dart";
 import "package:expenzo/base/constant.dart";
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
+import "package:expenzo/models/reminder_model.dart";
+import "package:expenzo/provider/reminder_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_container.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/svg.dart";
-
-enum ReminderStatus { completed, pending, overdue }
-
-class ReminderItem {
-  final String title;
-  final ReminderStatus status;
-  final String finalDate;
-  final String daysLeft;
-  bool isChecked;
-
-  ReminderItem({
-    required this.title,
-    required this.status,
-    required this.finalDate,
-    required this.daysLeft,
-    this.isChecked = false,
-  });
-}
+import "package:intl/intl.dart";
+import "package:provider/provider.dart";
 
 class ReminderView extends StatefulWidget {
   const ReminderView({super.key});
@@ -35,37 +21,6 @@ class ReminderView extends StatefulWidget {
 }
 
 class _ReminderViewState extends State<ReminderView> {
-  final List<ReminderItem> reminders = [
-    ReminderItem(
-      title: "Electricity bill",
-      status: ReminderStatus.completed,
-      finalDate: "21/04/2025",
-      daysLeft: "3 days Left",
-      isChecked: true,
-    ),
-    ReminderItem(
-      title: "Water bill",
-      status: ReminderStatus.completed,
-      finalDate: "25/04/2025",
-      daysLeft: "5 days Left",
-      isChecked: true,
-    ),
-    ReminderItem(
-      title: "Internet bill",
-      status: ReminderStatus.pending,
-      finalDate: "21/04/2025",
-      daysLeft: "3 days Left",
-      isChecked: false,
-    ),
-    ReminderItem(
-      title: "Rent payment",
-      status: ReminderStatus.overdue,
-      finalDate: "15/04/2025",
-      daysLeft: "0 days Left",
-      isChecked: false,
-    ),
-  ];
-
   Widget _buildCheckbox({
     required bool isChecked,
     required VoidCallback onTap,
@@ -91,11 +46,15 @@ class _ReminderViewState extends State<ReminderView> {
     );
   }
 
-  Widget _buildReminderCard(ReminderItem reminder) {
+  Widget _buildReminderCard(
+    Reminder reminder,
+    ReminderProvider reminderProvider,
+  ) {
+    final liveStatus = ReminderProvider.resolveStatus(reminder);
     IconData? statusIcon;
     Color statusIconColor = R.colors.dimTextColor;
 
-    switch (reminder.status) {
+    switch (liveStatus) {
       case ReminderStatus.completed:
         statusIcon = Icons.check_box;
         statusIconColor = R.colors.secondaryColor;
@@ -109,88 +68,106 @@ class _ReminderViewState extends State<ReminderView> {
         break;
     }
 
-    return GestureDetector(
-      onTap: () {
-        Constant.navigateToRoute(context, Routes.reminderDetails);
-      },
-      child: MyContainer(
-        padding: EdgeInsets.symmetric(
-          horizontal: FetchPixels.getPixelWidth(15),
-          vertical: FetchPixels.getPixelHeight(15),
-        ),
+    final formattedDate = DateFormat("dd/MM/yyyy").format(reminder.finalDate);
+    final dueLabel = ReminderProvider.daysLeftLabel(reminder);
+    final dueColor = liveStatus == ReminderStatus.completed
+        ? R.colors.secondaryColor
+        : R.colors.redColor;
+
+    return Dismissible(
+      key: ValueKey(reminder.id),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        alignment: Alignment.centerRight,
         margin: EdgeInsets.only(bottom: FetchPixels.getPixelHeight(12)),
-        child: Row(
-          children: [
-            _buildCheckbox(
-              isChecked: reminder.isChecked,
-              onTap: () {
-                setState(() {
-                  reminder.isChecked = !reminder.isChecked;
-                });
-              },
-            ),
-            getHorSpace(15),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        padding: EdgeInsets.symmetric(
+          horizontal: FetchPixels.getPixelWidth(20),
+        ),
+        decoration: BoxDecoration(
+          color: R.colors.redColor.withValues(alpha: 0.15),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Icon(Icons.delete_outline, color: R.colors.redColor),
+      ),
+      onDismissed: (_) => reminderProvider.deleteReminder(reminder.id),
+      child: GestureDetector(
+        onTap: () {
+          Constant.navigateToRoute(context, Routes.reminderDetails);
+        },
+        child: MyContainer(
+          padding: EdgeInsets.symmetric(
+            horizontal: FetchPixels.getPixelWidth(15),
+            vertical: FetchPixels.getPixelHeight(15),
+          ),
+          margin: EdgeInsets.only(bottom: FetchPixels.getPixelHeight(12)),
+          child: Row(
+            children: [
+              _buildCheckbox(
+                isChecked: reminder.isChecked,
+                onTap: () => reminderProvider.toggleReminder(reminder.id),
+              ),
+              getHorSpace(15),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    simpleText(
+                      reminder.title,
+                      style: R.textStyle.boldInter().copyWith(fontSize: 14),
+                    ),
+                    getVerSpace(5),
+                    Row(
+                      children: [
+                        simpleText(
+                          "Status : ",
+                          style: R.textStyle.mediumInter().copyWith(
+                            fontSize: 12,
+                            color: R.colors.dimTextColor,
+                          ),
+                        ),
+                        if (statusIcon != null) ...[
+                          Icon(
+                            statusIcon,
+                            size: FetchPixels.getPixelHeight(14),
+                            color: statusIconColor,
+                          ),
+                          getHorSpace(4),
+                        ],
+                        simpleText(
+                          liveStatus.displayName,
+                          style: R.textStyle.mediumInter().copyWith(
+                            fontSize: 12,
+                            color: statusIconColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              getHorSpace(10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   simpleText(
-                    reminder.title,
-                    style: R.textStyle.boldInter().copyWith(fontSize: 14),
+                    "Final Date : $formattedDate",
+                    style: R.textStyle.mediumInter().copyWith(
+                      fontSize: 11,
+                      color: R.colors.dimTextColor,
+                    ),
                   ),
-                  getVerSpace(5),
-                  Row(
-                    children: [
-                      simpleText(
-                        "Status : ",
-                        style: R.textStyle.mediumInter().copyWith(
-                          fontSize: 12,
-                          color: R.colors.dimTextColor,
-                        ),
-                      ),
-                      if (statusIcon != null) ...[
-                        Icon(
-                          statusIcon,
-                          size: FetchPixels.getPixelHeight(14),
-                          color: statusIconColor,
-                        ),
-                        getHorSpace(4),
-                      ],
-                      simpleText(
-                        reminder.status.name[0].toUpperCase() +
-                            reminder.status.name.substring(1),
-                        style: R.textStyle.mediumInter().copyWith(
-                          fontSize: 12,
-                          color: statusIconColor,
-                        ),
-                      ),
-                    ],
+                  getVerSpace(4),
+                  simpleText(
+                    dueLabel,
+                    style: R.textStyle.boldInter().copyWith(
+                      fontSize: 12,
+                      color: dueColor,
+                    ),
                   ),
                 ],
               ),
-            ),
-            getHorSpace(10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                simpleText(
-                  "Final Date : ${reminder.finalDate}",
-                  style: R.textStyle.mediumInter().copyWith(
-                    fontSize: 11,
-                    color: R.colors.dimTextColor,
-                  ),
-                ),
-                getVerSpace(4),
-                simpleText(
-                  reminder.daysLeft,
-                  style: R.textStyle.boldInter().copyWith(
-                    fontSize: 12,
-                    color: R.colors.redColor,
-                  ),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -244,6 +221,9 @@ class _ReminderViewState extends State<ReminderView> {
 
   @override
   Widget build(BuildContext context) {
+    final reminderProvider = context.watch<ReminderProvider>();
+    final reminders = reminderProvider.reminders;
+
     return Scaffold(
       backgroundColor: R.colors.bgColor,
       body: Column(
@@ -323,7 +303,29 @@ class _ReminderViewState extends State<ReminderView> {
                     ),
                   ),
                   getVerSpace(10),
-                  ...reminders.map((reminder) => _buildReminderCard(reminder)),
+                  if (reminders.isEmpty)
+                    MyContainer(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: FetchPixels.getPixelWidth(20),
+                        vertical: FetchPixels.getPixelHeight(24),
+                      ),
+                      margin: EdgeInsets.zero,
+                      child: Center(
+                        child: simpleText(
+                          "No reminders yet. Add one below to stay on top of upcoming bills.",
+                          style: R.textStyle.mediumInter().copyWith(
+                            fontSize: 13,
+                            color: R.colors.dimTextColor,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    )
+                  else
+                    ...reminders.map(
+                      (reminder) =>
+                          _buildReminderCard(reminder, reminderProvider),
+                    ),
                   getVerSpace(20),
                   _buildAddReminderButton(),
                   getVerSpace(30),

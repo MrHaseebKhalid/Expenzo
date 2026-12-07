@@ -3,6 +3,7 @@ import 'package:expenzo/provider/app_provider.dart';
 import 'package:expenzo/provider/auth_provider.dart';
 import 'package:expenzo/provider/budget_provider.dart';
 import 'package:expenzo/provider/expense_provider.dart';
+import 'package:expenzo/provider/reminder_provider.dart';
 import 'package:expenzo/services/firebase_service.dart';
 import 'package:expenzo/services/hive_service.dart';
 import 'package:expenzo/utils/routes.dart';
@@ -26,6 +27,9 @@ void main() async {
         ChangeNotifierProvider(create: (context) => ExpenseProvider()..loadData()),
         ChangeNotifierProvider(
           create: (context) => BudgetProvider()..loadBudgets(),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => ReminderProvider()..loadReminders(),
         ),
       ],
       child: const MyApp(),

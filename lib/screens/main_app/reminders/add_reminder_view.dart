@@ -1,5 +1,6 @@
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
+import "package:expenzo/provider/reminder_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_button.dart";
@@ -8,6 +9,7 @@ import "package:expenzo/widgets/selection_bottom_sheet.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/flutter_svg.dart";
 import "package:intl/intl.dart";
+import "package:provider/provider.dart";
 
 class AddReminderView extends StatefulWidget {
   const AddReminderView({super.key});
@@ -61,7 +63,7 @@ class _AddReminderViewState extends State<AddReminderView> {
     }
   }
 
-  void _handleSubmit() {
+  Future<void> _handleSubmit() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -76,6 +78,19 @@ class _AddReminderViewState extends State<AddReminderView> {
       return;
     }
 
+    final amount = double.tryParse(
+      _expenseAmountController.text.trim().replaceAll("\$", ""),
+    );
+
+    await context.read<ReminderProvider>().addReminder(
+      title: _expenseNameController.text.trim(),
+      finalDate: _selectedDate,
+      category: _category,
+      amount: amount,
+      description: _descriptionController.text.trim(),
+    );
+
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
