@@ -15,8 +15,6 @@ class AuthProvider with ChangeNotifier {
   late PageController openerPageController;
   int currentOpenerValue = 0;
   bool openerCondition = true;
-  String userFirstName = "Mark";
-  String userSecondName = "Rober";
 
   bool eyeButton1 = true;
   bool eyeButton2 = true;
@@ -44,6 +42,26 @@ class AuthProvider with ChangeNotifier {
   bool get isAuthenticated => _user != null;
   bool get isEmailVerified => _user?.emailVerified ?? false;
   AccountState get accountState => _accountState;
+
+  String get userFullName {
+    final display = _user?.displayName?.trim();
+    if (display != null && display.isNotEmpty) return display;
+    final emailPrefix = _user?.email?.split('@').first;
+    if (emailPrefix != null && emailPrefix.isNotEmpty) return emailPrefix;
+    return 'Expenzo User';
+  }
+
+  String get userFirstName {
+    final display = _user?.displayName?.trim();
+    if (display != null && display.isNotEmpty) {
+      return display.split(RegExp(r'\s+')).first;
+    }
+    final emailPrefix = _user?.email?.split('@').first;
+    if (emailPrefix != null && emailPrefix.isNotEmpty) return emailPrefix;
+    return 'there';
+  }
+
+  String get userEmail => _user?.email ?? 'Not signed in';
 
   AuthProvider() {
     _initAuth();
@@ -140,6 +158,7 @@ class AuthProvider with ChangeNotifier {
   Future<void> registerWithEmailAndPassword({
     required String email,
     required String password,
+    String? displayName,
   }) async {
     try {
       _isLoading = true;
@@ -150,6 +169,13 @@ class AuthProvider with ChangeNotifier {
         email: email,
         password: password,
       );
+
+      final trimmedName = displayName?.trim();
+      if (trimmedName != null && trimmedName.isNotEmpty) {
+        await _authService.updateDisplayName(trimmedName);
+        await _authService.reloadUser();
+        _user = FirebaseAuth.instance.currentUser;
+      }
 
       _isLoading = false;
       notifyListeners();

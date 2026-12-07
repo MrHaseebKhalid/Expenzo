@@ -69,9 +69,13 @@ class _SignUpViewState extends State<SignUpView> {
     final authProvider = context.read<AuthProvider>();
 
     try {
+      final fullName =
+          '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}'
+              .trim();
       await authProvider.registerWithEmailAndPassword(
         email: _emailController.text.trim(),
         password: _passwordController.text,
+        displayName: fullName,
       );
 
       if (mounted) {

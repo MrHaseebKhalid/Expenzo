@@ -1,11 +1,13 @@
 import "package:expenzo/base/constant.dart";
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
+import "package:expenzo/provider/auth_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_container.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/svg.dart";
+import "package:provider/provider.dart";
 
 class ProfileView extends StatelessWidget {
   const ProfileView({super.key});
@@ -82,6 +84,8 @@ class ProfileView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = context.watch<AuthProvider>();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisAlignment: MainAxisAlignment.start,
@@ -127,7 +131,7 @@ class ProfileView extends StatelessWidget {
         ),
         getVerSpace(15),
         simpleText(
-          "Mark Rober",
+          authProvider.userFullName,
           style: R.textStyle.boldInter().copyWith(
             fontSize: 22,
             color: R.colors.textColor,
@@ -135,7 +139,7 @@ class ProfileView extends StatelessWidget {
         ),
         getVerSpace(5),
         simpleText(
-          "markrober@gmail.com",
+          authProvider.userEmail,
           style: R.textStyle.mediumInter().copyWith(
             fontSize: 14,
             color: R.colors.dimTextColor,

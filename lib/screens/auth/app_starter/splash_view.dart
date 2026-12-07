@@ -1,8 +1,12 @@
-import "package:expenzo/base/constant.dart";
+import "dart:async";
+
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/provider/auth_provider.dart";
+import "package:expenzo/screens/auth/email_verification/email_verification_sent_view.dart";
+import "package:expenzo/services/auth_service.dart";
 import "package:expenzo/utils/routes.dart";
+import "package:firebase_auth/firebase_auth.dart" show User;
 import "package:flutter/material.dart";
 import "package:provider/provider.dart";
 
@@ -16,26 +20,61 @@ class SplashView extends StatefulWidget {
 }
 
 class _SplashViewState extends State<SplashView> {
+  bool _hasNavigated = false;
+  StreamSubscription<User?>? _authSubscription;
+
   @override
   void initState() {
     super.initState();
     _checkAuthAndNavigate();
   }
 
-  Future<void> _checkAuthAndNavigate() async {
-    await Future.delayed(const Duration(seconds: 3));
+  void _navigateForUser(User? user) {
+    if (!mounted || _hasNavigated) return;
 
-    if (!mounted) return;
+    _hasNavigated = true;
+    _authSubscription?.cancel();
 
-    final authProvider = context.read<AuthProvider>();
-
-    if (authProvider.isAuthenticated) {
-      // User is logged in, navigate to main app
-      Constant.navigateToRoute(context, Routes.appView);
+    if (user != null) {
+      if (user.emailVerified) {
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          Routes.appView,
+          (route) => false,
+        );
+      } else {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => EmailVerificationSentView(email: user.email ?? ''),
+          ),
+          (route) => false,
+        );
+      }
     } else {
-      // User is not logged in, navigate to opener
-      Constant.navigateToRoute(context, Routes.opener);
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        Routes.opener,
+        (route) => false,
+      );
     }
+  }
+
+  Future<void> _checkAuthAndNavigate() async {
+    final authProvider = context.read<AuthProvider>();
+    final authService = AuthService.instance;
+
+    // Wait for Firebase Auth to restore the persisted session before routing.
+    _authSubscription = authService.authStateChanges.listen(_navigateForUser);
+
+    // Fallback: if no auth event arrives within 5 seconds, route from current state.
+    Future.delayed(const Duration(seconds: 5), () {
+      if (!mounted || _hasNavigated) return;
+      _navigateForUser(authProvider.user);
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
   }
 
   @override
