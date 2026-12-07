@@ -13,6 +13,8 @@ class SubCategoryBox extends StatelessWidget {
   final double textSize;
   final Color textColor;
   final String hintText;
+  final TextEditingController? controller;
+  final FormFieldValidator<String>? validator;
 
   const SubCategoryBox({
     super.key,
@@ -22,6 +24,8 @@ class SubCategoryBox extends StatelessWidget {
     required this.textSize,
     required this.textColor,
     required this.hintText,
+    this.controller,
+    this.validator,
   });
 
   @override
@@ -56,14 +60,17 @@ class SubCategoryBox extends StatelessWidget {
           ),
           MyTextField(
             textFormFieldWidth: FetchPixels.getPixelWidth(220),
+            controller: controller,
             context: context,
             prefixSvgIconPath: R.icons.priceTagIcon,
             prefixSvgIconColor: R.colors.iconColor,
             prefixSvgIconSize: 22,
             showText: "e.g., \$$hintText",
-            validator: (value) {
-              return null;
-            },
+            validator:
+                validator ??
+                (value) {
+                  return null;
+                },
           ),
         ],
       ),

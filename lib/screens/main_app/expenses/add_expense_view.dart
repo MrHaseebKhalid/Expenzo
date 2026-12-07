@@ -1,5 +1,6 @@
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
+import "package:expenzo/provider/expense_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_button.dart";
@@ -8,6 +9,7 @@ import "package:expenzo/widgets/selection_bottom_sheet.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/flutter_svg.dart";
 import "package:intl/intl.dart";
+import "package:provider/provider.dart";
 
 class AddExpenseView extends StatefulWidget {
   const AddExpenseView({super.key});
@@ -97,7 +99,7 @@ class _AddExpenseViewState extends State<AddExpenseView> {
     }
   }
 
-  void _handleSubmit() {
+  Future<void> _handleSubmit() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -112,10 +114,24 @@ class _AddExpenseViewState extends State<AddExpenseView> {
       return;
     }
 
+    final amount = double.parse(
+      _expenseAmountController.text.trim().replaceAll("\$", ""),
+    );
+
+    await context.read<ExpenseProvider>().addExpense(
+      title: _expenseNameController.text.trim(),
+      category: ExpenseProvider.categoryFromName(_category),
+      amount: amount,
+      date: _selectedDate,
+      paymentMethod: _paymentMethod,
+      description: _descriptionController.text.trim(),
+    );
+
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          "Expense \"${_expenseNameController.text.trim()}\" ready for $_category",
+          "Saved \"${_expenseNameController.text.trim()}\" (\$${amount.toStringAsFixed(2)})",
         ),
         backgroundColor: R.colors.secondaryColor,
       ),
