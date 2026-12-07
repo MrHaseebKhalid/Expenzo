@@ -99,7 +99,7 @@ class TransactionService {
           .cast<HiveTransaction>()
           .map((hiveTransaction) => hiveTransaction.toTransaction())
           .where((transaction) =>
-              transaction.date.isAfter(startDate) &&
+              !transaction.date.isBefore(startDate) &&
               transaction.date.isBefore(endDate))
           .toList();
     } catch (e) {

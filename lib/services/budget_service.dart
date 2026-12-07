@@ -76,20 +76,14 @@ class BudgetService {
     }
   }
 
-  /// Get budget by month
+  /// Get budget by month (returns null if no budget exists for [month]).
   Budget? getBudgetByMonth(String month) {
     try {
       final budgets = getAllBudgets();
-      return budgets.firstWhere(
-        (budget) => budget.month == month,
-        orElse: () => budgets.isEmpty ? Budget(
-          id: '',
-          month: month,
-          totalBudget: 0,
-          totalExpenses: 0,
-          categories: [],
-        ) : budgets.first,
-      );
+      for (final budget in budgets) {
+        if (budget.month == month) return budget;
+      }
+      return null;
     } catch (e) {
       debugPrint('Failed to get budget by month: $e');
       return null;
@@ -110,20 +104,15 @@ class BudgetService {
     }
   }
 
-  /// Get budget category by name
+  /// Get budget category by name (returns null if not found).
   BudgetCategory? getBudgetCategory(String budgetId, String categoryName) {
     try {
       final budget = getBudget(budgetId);
       if (budget == null) return null;
-      return budget.categories.firstWhere(
-        (category) => category.name == categoryName,
-        orElse: () => budget.categories.isEmpty ? BudgetCategory(
-          name: '',
-          amount: 0,
-          color: 0,
-          icon: '',
-        ) : budget.categories.first,
-      );
+      for (final category in budget.categories) {
+        if (category.name == categoryName) return category;
+      }
+      return null;
     } catch (e) {
       debugPrint('Failed to get budget category: $e');
       return null;

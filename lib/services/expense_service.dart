@@ -103,7 +103,7 @@ class ExpenseService {
           .map((hiveExpense) => hiveExpense.toExpense())
           .where(
             (expense) =>
-                expense.date.isAfter(startDate) &&
+                !expense.date.isBefore(startDate) &&
                 expense.date.isBefore(endDate),
           )
           .toList();
