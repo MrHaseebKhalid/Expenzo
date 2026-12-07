@@ -4,7 +4,9 @@ import 'package:expenzo/resources/resources.dart';
 import 'package:expenzo/screens/main_app/home/widgets/donut_chart/donut_segment.dart';
 import 'package:expenzo/services/expense_service.dart';
 import 'package:expenzo/services/transaction_service.dart';
+import 'package:expenzo/widgets/selection_bottom_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 /// Manages expenses and transactions backed by Hive local storage.
 class ExpenseProvider extends ChangeNotifier {
@@ -107,6 +109,53 @@ class ExpenseProvider extends ChangeNotifier {
     await _expenseService.deleteExpense(id);
     await _transactionService.deleteTransaction(id);
     loadData();
+  }
+
+  /// Standard overview/dashboard period options for picker sheets.
+  static const List<SelectionOption<String>> periodOptions = [
+    SelectionOption(
+      value: 'This month',
+      label: 'This month',
+      subtitle: 'Current billing cycle up to today',
+      icon: Icons.calendar_today_outlined,
+    ),
+    SelectionOption(
+      value: 'Last month',
+      label: 'Last month',
+      subtitle: 'Previous full calendar month',
+      icon: Icons.history_outlined,
+    ),
+    SelectionOption(
+      value: 'Last 3 months',
+      label: 'Last 3 months',
+      subtitle: '90-day rolling spending summary',
+      icon: Icons.date_range_outlined,
+    ),
+  ];
+
+  /// Formats a human-readable date range label for [period].
+  static String formatPeriodRange(String period, {DateTime? now}) {
+    final current = now ?? DateTime.now();
+    switch (period) {
+      case 'Last month':
+        final lastMonth = DateTime(current.year, current.month - 1, 1);
+        return DateFormat('MMMM yyyy').format(lastMonth);
+      case 'Last 3 months':
+        final threeMonthsAgo = DateTime(current.year, current.month - 2, 1);
+        return '${DateFormat('MMM').format(threeMonthsAgo)} – ${DateFormat('MMM yyyy').format(current)}';
+      case 'This month':
+      default:
+        return 'Till today — ${DateFormat('dd/MM/yy').format(current)}';
+    }
+  }
+
+  /// Formats a dollar amount cleanly without trailing .00 for whole numbers.
+  static String formatCurrency(double amount) {
+    final absVal = amount.abs();
+    final formatted = absVal % 1 == 0
+        ? absVal.toStringAsFixed(0)
+        : absVal.toStringAsFixed(2);
+    return amount < 0 ? '-\$$formatted' : '\$$formatted';
   }
 
   /// Computes inclusive start and exclusive end dates for named UI periods.

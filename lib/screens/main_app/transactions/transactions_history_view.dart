@@ -1,24 +1,69 @@
 import "package:expenzo/base/constant.dart";
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
+import "package:expenzo/models/transaction_model.dart";
+import "package:expenzo/provider/expense_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_container.dart";
+import "package:expenzo/widgets/selection_bottom_sheet.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/svg.dart";
+import "package:intl/intl.dart";
+import "package:provider/provider.dart";
 
-class TransactionsHistoryView extends StatelessWidget {
+class TransactionsHistoryView extends StatefulWidget {
   const TransactionsHistoryView({super.key});
 
+  @override
+  State<TransactionsHistoryView> createState() =>
+      _TransactionsHistoryViewState();
+}
+
+class _TransactionsHistoryViewState extends State<TransactionsHistoryView> {
+  String _selectedCategory = "All";
+
+  Future<void> _pickCategoryFilter() async {
+    final options = [
+      const SelectionOption(
+        value: "All",
+        label: "All Categories",
+        icon: Icons.all_inclusive,
+      ),
+      ...buildCategorySelectionOptions(),
+    ];
+
+    final picked = await showSelectionBottomSheet<String>(
+      context: context,
+      title: "Filter Transactions",
+      options: options,
+      selectedValue: _selectedCategory,
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedCategory = picked);
+    }
+  }
+
+  String _groupLabelForDate(DateTime date, DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final target = DateTime(date.year, date.month, date.day);
+
+    if (target == today) return "Today";
+    if (target == yesterday) return "Yesterday";
+    return "Earlier";
+  }
+
   Widget _buildTransactionCard({
-    required String title,
-    required String category,
-    required String date,
-    required String amount,
+    required Transaction transaction,
     required Color color,
     required VoidCallback onTap,
   }) {
+    final initial = transaction.category.isNotEmpty
+        ? transaction.category[0].toUpperCase()
+        : "?";
+
     return GestureDetector(
       onTap: onTap,
       child: MyContainer(
@@ -40,7 +85,7 @@ class TransactionsHistoryView extends StatelessWidget {
               ),
               child: Center(
                 child: simpleText(
-                  category[0],
+                  initial,
                   style: R.textStyle.boldInter().copyWith(
                     fontSize: 18,
                     color: color,
@@ -54,12 +99,12 @@ class TransactionsHistoryView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   simpleText(
-                    title,
+                    transaction.title,
                     style: R.textStyle.semiBoldInter().copyWith(fontSize: 14),
                   ),
                   getVerSpace(4),
                   simpleText(
-                    "Category: $category",
+                    "Category: ${transaction.category}",
                     style: R.textStyle.mediumInter().copyWith(
                       fontSize: 12,
                       color: R.colors.dimTextColor,
@@ -72,7 +117,7 @@ class TransactionsHistoryView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 simpleText(
-                  amount,
+                  ExpenseProvider.formatCurrency(transaction.amount),
                   style: R.textStyle.semiBoldInter().copyWith(
                     fontSize: 14,
                     color: R.colors.redColor,
@@ -80,7 +125,7 @@ class TransactionsHistoryView extends StatelessWidget {
                 ),
                 getVerSpace(4),
                 simpleText(
-                  date,
+                  DateFormat("dd/MM/yy").format(transaction.date),
                   style: R.textStyle.mediumInter().copyWith(
                     fontSize: 11,
                     color: R.colors.dimTextColor,
@@ -106,6 +151,28 @@ class TransactionsHistoryView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final expenseProvider = context.watch<ExpenseProvider>();
+    final allTransactions = expenseProvider.transactions;
+    final filtered = _selectedCategory == "All"
+        ? allTransactions
+        : allTransactions
+              .where(
+                (t) =>
+                    t.category.toLowerCase() ==
+                    _selectedCategory.toLowerCase(),
+              )
+              .toList();
+
+    final now = DateTime.now();
+    final grouped = <String, List<Transaction>>{
+      "Today": [],
+      "Yesterday": [],
+      "Earlier": [],
+    };
+    for (final tx in filtered) {
+      grouped[_groupLabelForDate(tx.date, now)]!.add(tx);
+    }
+
     return Scaffold(
       backgroundColor: R.colors.bgColor,
       body: Column(
@@ -144,99 +211,122 @@ class TransactionsHistoryView extends StatelessWidget {
                           fontSize: 18,
                         ),
                       ),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.filter_list,
-                            size: FetchPixels.getPixelHeight(20),
-                            color: R.colors.primaryColor,
+                      InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: _pickCategoryFilter,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: FetchPixels.getPixelWidth(4),
+                            vertical: FetchPixels.getPixelHeight(4),
                           ),
-                          getHorSpace(5),
-                          simpleText(
-                            "Filters",
-                            style: R.textStyle.semiBoldInter().copyWith(
-                              fontSize: 14,
-                              color: R.colors.primaryColor,
-                            ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.filter_list,
+                                size: FetchPixels.getPixelHeight(20),
+                                color: R.colors.primaryColor,
+                              ),
+                              getHorSpace(5),
+                              simpleText(
+                                _selectedCategory == "All"
+                                    ? "Filters"
+                                    : _selectedCategory,
+                                style: R.textStyle.semiBoldInter().copyWith(
+                                  fontSize: 14,
+                                  color: R.colors.primaryColor,
+                                ),
+                              ),
+                              getHorSpace(8),
+                              SvgPicture.asset(
+                                R.icons.downArrowIcon,
+                                width: FetchPixels.getPixelWidth(8),
+                                height: FetchPixels.getPixelHeight(8),
+                                colorFilter: ColorFilter.mode(
+                                  R.colors.primaryColor,
+                                  BlendMode.srcIn,
+                                ),
+                              ),
+                            ],
                           ),
-                          getHorSpace(8),
-
-                          SvgPicture.asset(
-                            R.icons.downArrowIcon,
-                            width: FetchPixels.getPixelWidth(8),
-                            height: FetchPixels.getPixelHeight(8),
-                            colorFilter: ColorFilter.mode(
-                              R.colors.primaryColor,
-                              BlendMode.srcIn,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ],
                   ),
                   getVerSpace(20),
-                  simpleText(
-                    "Recents",
-                    style: R.textStyle.semiBoldInter().copyWith(
-                      fontSize: 14,
-                      color: R.colors.dimTextColor,
-                    ),
-                  ),
-                  getVerSpace(15),
-                  _buildTransactionCard(
-                    title: "March Electricity bill",
-                    category: "Bills",
-                    date: "23/04/25",
-                    amount: "\$12.45",
-                    color: R.colors.billsColor,
-                    onTap: () {
-                      Constant.navigateToRoute(
-                        context,
-                        Routes.transactionDetails,
-                      );
-                    },
-                  ),
-                  _buildTransactionCard(
-                    title: "McDonald's Pizza",
-                    category: "Food",
-                    date: "23/04/25",
-                    amount: "\$25.00",
-                    color: R.colors.foodColor,
-                    onTap: () {},
-                  ),
-                  getVerSpace(20),
-                  simpleText(
-                    "Yesterday",
-                    style: R.textStyle.semiBoldInter().copyWith(
-                      fontSize: 14,
-                      color: R.colors.dimTextColor,
-                    ),
-                  ),
-                  getVerSpace(15),
-                  _buildTransactionCard(
-                    title: "Travel to San Francisco",
-                    category: "Transport",
-                    date: "22/04/25",
-                    amount: "\$85.00",
-                    color: R.colors.transportColor,
-                    onTap: () {},
-                  ),
-                  _buildTransactionCard(
-                    title: "March Wifi bill",
-                    category: "Bills",
-                    date: "22/04/25",
-                    amount: "\$60.00",
-                    color: R.colors.billsColor,
-                    onTap: () {},
-                  ),
-                  _buildTransactionCard(
-                    title: "Shopping at Amazon",
-                    category: "Shopping",
-                    date: "22/04/25",
-                    amount: "\$120.50",
-                    color: R.colors.shoppingColor,
-                    onTap: () {},
-                  ),
+                  if (filtered.isEmpty)
+                    MyContainer(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: FetchPixels.getPixelWidth(20),
+                        vertical: FetchPixels.getPixelHeight(28),
+                      ),
+                      margin: EdgeInsets.zero,
+                      child: Center(
+                        child: simpleText(
+                          _selectedCategory == "All"
+                              ? "No transactions recorded yet. Add an expense to see it here."
+                              : "No transactions found for $_selectedCategory.",
+                          style: R.textStyle.mediumInter().copyWith(
+                            fontSize: 13,
+                            color: R.colors.dimTextColor,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    )
+                  else
+                    for (final section in ["Today", "Yesterday", "Earlier"])
+                      if (grouped[section]!.isNotEmpty) ...[
+                        simpleText(
+                          section,
+                          style: R.textStyle.semiBoldInter().copyWith(
+                            fontSize: 14,
+                            color: R.colors.dimTextColor,
+                          ),
+                        ),
+                        getVerSpace(15),
+                        ...grouped[section]!.map((tx) {
+                          final categoryEnum = ExpenseProvider.categoryFromName(
+                            tx.category,
+                          );
+                          return Dismissible(
+                            key: ValueKey(tx.id),
+                            direction: DismissDirection.endToStart,
+                            background: Container(
+                              alignment: Alignment.centerRight,
+                              margin: EdgeInsets.only(
+                                bottom: FetchPixels.getPixelHeight(12),
+                              ),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: FetchPixels.getPixelWidth(20),
+                              ),
+                              decoration: BoxDecoration(
+                                color: R.colors.redColor.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Icon(
+                                Icons.delete_outline,
+                                color: R.colors.redColor,
+                              ),
+                            ),
+                            onDismissed: (_) {
+                              expenseProvider.deleteExpense(tx.id);
+                            },
+                            child: _buildTransactionCard(
+                              transaction: tx,
+                              color: ExpenseProvider.colorForCategory(
+                                categoryEnum,
+                              ),
+                              onTap: () {
+                                Constant.navigateToRoute(
+                                  context,
+                                  Routes.transactionDetails,
+                                );
+                              },
+                            ),
+                          );
+                        }),
+                        getVerSpace(12),
+                      ],
                   getVerSpace(30),
                 ],
               ),

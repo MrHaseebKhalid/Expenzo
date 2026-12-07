@@ -1,15 +1,39 @@
 import "package:expenzo/base/constant.dart";
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
-import "package:expenzo/data/expense_data.dart";
+import "package:expenzo/models/expense_model.dart";
+import "package:expenzo/provider/budget_provider.dart";
+import "package:expenzo/provider/expense_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_container.dart";
+import "package:expenzo/widgets/selection_bottom_sheet.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/svg.dart";
+import "package:intl/intl.dart";
+import "package:provider/provider.dart";
 
-class DashboardView extends StatelessWidget {
+class DashboardView extends StatefulWidget {
   const DashboardView({super.key});
+
+  @override
+  State<DashboardView> createState() => _DashboardViewState();
+}
+
+class _DashboardViewState extends State<DashboardView> {
+  String _selectedPeriod = "This month";
+
+  Future<void> _pickPeriod() async {
+    final picked = await showSelectionBottomSheet<String>(
+      context: context,
+      title: "Select Dashboard Period",
+      options: ExpenseProvider.periodOptions,
+      selectedValue: _selectedPeriod,
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedPeriod = picked);
+    }
+  }
 
   Widget _buildTransactionItem(
     String title,
@@ -106,6 +130,28 @@ class DashboardView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final expenseProvider = context.watch<ExpenseProvider>();
+    final budgetProvider = context.watch<BudgetProvider>();
+
+    final totalBudget = budgetProvider.totalBudgetForPeriod(_selectedPeriod);
+    final totalExpenses = expenseProvider.totalExpensesForPeriod(_selectedPeriod);
+    final budgetRatio = totalBudget > 0
+        ? (totalExpenses / totalBudget).clamp(0.0, 1.0)
+        : 0.0;
+    final budgetPctText = totalBudget > 0
+        ? "${((totalExpenses / totalBudget) * 100).toStringAsFixed(1)}%"
+        : "0%";
+
+    final categoryTotals = expenseProvider.categoryTotalsForPeriod(
+      _selectedPeriod,
+    );
+    final monthKey = budgetProvider.currentMonthKey;
+    final featuredCategories = ExpenseCategory.values.take(4).toList();
+    final recentTransactions = expenseProvider
+        .transactionsForPeriod(_selectedPeriod)
+        .take(4)
+        .toList();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisAlignment: MainAxisAlignment.start,
@@ -115,14 +161,30 @@ class DashboardView extends StatelessWidget {
         Row(
           children: [
             getHorSpace(10),
-            simpleText(
-              "This month",
-              style: R.textStyle.mediumInter().copyWith(fontSize: 15),
+            InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: _pickPeriod,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  simpleText(
+                    _selectedPeriod,
+                    style: R.textStyle.semiBoldInter().copyWith(
+                      fontSize: 15,
+                      color: R.colors.primaryColor,
+                    ),
+                  ),
+                  const Icon(Icons.keyboard_arrow_down_rounded),
+                ],
+              ),
             ),
-            Icon(Icons.keyboard_arrow_down_rounded),
-            simpleText(
-              "  Till today — 28/01/25",
-              style: R.textStyle.mediumInter().copyWith(fontSize: 15),
+            getHorSpace(6),
+            Flexible(
+              child: simpleText(
+                ExpenseProvider.formatPeriodRange(_selectedPeriod),
+                overflow: TextOverflow.ellipsis,
+                style: R.textStyle.mediumInter().copyWith(fontSize: 14),
+              ),
             ),
           ],
         ),
@@ -154,7 +216,7 @@ class DashboardView extends StatelessWidget {
                     ),
                     getVerSpace(10),
                     simpleText(
-                      "\$2000",
+                      ExpenseProvider.formatCurrency(totalBudget),
                       style: R.textStyle.boldInter().copyWith(
                         fontSize: 22,
                         color: R.colors.secondaryColor,
@@ -181,7 +243,7 @@ class DashboardView extends StatelessWidget {
                   ),
                   getVerSpace(10),
                   simpleText(
-                    "\$1450",
+                    ExpenseProvider.formatCurrency(totalExpenses),
                     style: R.textStyle.boldInter().copyWith(
                       fontSize: 22,
                       color: R.colors.redColor,
@@ -230,7 +292,7 @@ class DashboardView extends StatelessWidget {
                           FetchPixels.getPixelWidth(16),
                         ),
                         child: LinearProgressIndicator(
-                          value: 0.353,
+                          value: budgetRatio,
                           minHeight: FetchPixels.getPixelHeight(9),
                           backgroundColor: R.colors.transparent,
                           valueColor: AlwaysStoppedAnimation<Color>(
@@ -242,7 +304,7 @@ class DashboardView extends StatelessWidget {
                   ),
                   getHorSpace(10),
                   simpleText(
-                    "65.3%",
+                    budgetPctText,
                     style: R.textStyle.mediumInter().copyWith(fontSize: 12.5),
                   ),
                 ],
@@ -379,9 +441,19 @@ class DashboardView extends StatelessWidget {
                     );
                   }
 
-                  final segment = StaticExpenseDataRepository
-                      .instance
-                      .overviewDonutSegments[index];
+                  final category = featuredCategories[index];
+                  final spent = categoryTotals[category] ?? 0.0;
+                  final limit = budgetProvider.categoryLimit(
+                    monthKey,
+                    category.displayName,
+                  );
+                  final progress = limit > 0
+                      ? (spent / limit).clamp(0.0, 1.0)
+                      : (totalExpenses > 0
+                            ? (spent / totalExpenses).clamp(0.0, 1.0)
+                            : 0.0);
+                  final color = ExpenseProvider.colorForCategory(category);
+
                   return Padding(
                     padding: EdgeInsets.only(
                       right: FetchPixels.getPixelWidth(15),
@@ -402,18 +474,18 @@ class DashboardView extends StatelessWidget {
                                 width: FetchPixels.getPixelWidth(80),
                                 height: FetchPixels.getPixelHeight(80),
                                 child: CircularProgressIndicator(
-                                  value: 0.78,
+                                  value: progress,
                                   strokeWidth: 8,
                                   strokeCap: StrokeCap.round,
                                   backgroundColor: R.colors.lightGreyColor,
 
                                   valueColor: AlwaysStoppedAnimation<Color>(
-                                    segment.color,
+                                    color,
                                   ),
                                 ),
                               ),
                               simpleText(
-                                "78%",
+                                "${(progress * 100).round()}%",
                                 style: R.textStyle.boldInter().copyWith(
                                   fontSize: 14,
                                   color: R.colors.textColor,
@@ -423,10 +495,10 @@ class DashboardView extends StatelessWidget {
                           ),
                           getVerSpace(10),
                           simpleText(
-                            segment.label,
+                            category.displayName,
                             style: R.textStyle.mediumInter().copyWith(
                               fontSize: 14,
-                              color: segment.color,
+                              color: color,
                             ),
                           ),
                         ],
@@ -482,34 +554,36 @@ class DashboardView extends StatelessWidget {
               ),
             ),
             getVerSpace(20),
-            _buildTransactionItem(
-              "March Electricity bill",
-              "Bills",
-              "\$120",
-              "28/04/25",
-              R.colors.billsColor,
-            ),
-            _buildTransactionItem(
-              "McDonald's Pizza",
-              "Food",
-              "\$25",
-              "27/04/25",
-              R.colors.foodColor,
-            ),
-            _buildTransactionItem(
-              "Travel to San Francisco",
-              "Transport",
-              "\$85",
-              "26/04/25",
-              R.colors.transportColor,
-            ),
-            _buildTransactionItem(
-              "March Wifi bill",
-              "Bills",
-              "\$60",
-              "25/04/25",
-              R.colors.billsColor,
-            ),
+            if (recentTransactions.isEmpty)
+              MyContainer(
+                padding: EdgeInsets.symmetric(
+                  horizontal: FetchPixels.getPixelWidth(16),
+                  vertical: FetchPixels.getPixelHeight(20),
+                ),
+                margin: EdgeInsets.zero,
+                child: Center(
+                  child: simpleText(
+                    "No transactions yet for $_selectedPeriod.",
+                    style: R.textStyle.mediumInter().copyWith(
+                      fontSize: 13,
+                      color: R.colors.dimTextColor,
+                    ),
+                  ),
+                ),
+              )
+            else
+              ...recentTransactions.map((tx) {
+                final categoryEnum = ExpenseProvider.categoryFromName(
+                  tx.category,
+                );
+                return _buildTransactionItem(
+                  tx.title,
+                  tx.category,
+                  ExpenseProvider.formatCurrency(tx.amount),
+                  DateFormat("dd/MM/yy").format(tx.date),
+                  ExpenseProvider.colorForCategory(categoryEnum),
+                );
+              }),
             getVerSpace(60),
           ],
         ),

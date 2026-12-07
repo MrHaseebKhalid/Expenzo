@@ -1,18 +1,43 @@
 import "package:expenzo/base/constant.dart";
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
+import "package:expenzo/models/expense_model.dart";
+import "package:expenzo/provider/budget_provider.dart";
+import "package:expenzo/provider/expense_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_container.dart";
+import "package:expenzo/widgets/selection_bottom_sheet.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/svg.dart";
+import "package:provider/provider.dart";
 
-class ExpenseHistoryView extends StatelessWidget {
+class ExpenseHistoryView extends StatefulWidget {
   const ExpenseHistoryView({super.key});
+
+  @override
+  State<ExpenseHistoryView> createState() => _ExpenseHistoryViewState();
+}
+
+class _ExpenseHistoryViewState extends State<ExpenseHistoryView> {
+  String _selectedPeriod = "This month";
+
+  Future<void> _pickPeriodFilter() async {
+    final picked = await showSelectionBottomSheet<String>(
+      context: context,
+      title: "Filter by Period",
+      options: ExpenseProvider.periodOptions,
+      selectedValue: _selectedPeriod,
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedPeriod = picked);
+    }
+  }
 
   Widget _buildExpenseCard({
     required String label,
+    required double spent,
     required double progress,
     required Color color,
     VoidCallback? onTap,
@@ -43,7 +68,7 @@ class ExpenseHistoryView extends StatelessWidget {
                   ),
                 ),
                 simpleText(
-                  "${(progress * 100).toInt()}%",
+                  "${(progress * 100).round()}%",
                   style: R.textStyle.boldInter().copyWith(
                     fontSize: 14,
                     color: R.colors.textColor,
@@ -59,6 +84,14 @@ class ExpenseHistoryView extends StatelessWidget {
                 color: color,
               ),
             ),
+            getVerSpace(4),
+            simpleText(
+              ExpenseProvider.formatCurrency(spent),
+              style: R.textStyle.mediumInter().copyWith(
+                fontSize: 12,
+                color: R.colors.dimTextColor,
+              ),
+            ),
           ],
         ),
       ),
@@ -67,6 +100,14 @@ class ExpenseHistoryView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final expenseProvider = context.watch<ExpenseProvider>();
+    final budgetProvider = context.watch<BudgetProvider>();
+    final categoryTotals = expenseProvider.categoryTotalsForPeriod(
+      _selectedPeriod,
+    );
+    final totalExpenses = expenseProvider.totalExpensesForPeriod(_selectedPeriod);
+    final monthKey = budgetProvider.currentMonthKey;
+
     return Scaffold(
       backgroundColor: R.colors.bgColor,
       body: Column(
@@ -104,122 +145,77 @@ class ExpenseHistoryView extends StatelessWidget {
                         "According to the sub category\nbudget",
                         style: R.textStyle.boldInter().copyWith(fontSize: 16),
                       ),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.filter_list,
-                            size: FetchPixels.getPixelHeight(20),
-                            color: R.colors.primaryColor,
+                      InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: _pickPeriodFilter,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: FetchPixels.getPixelWidth(4),
+                            vertical: FetchPixels.getPixelHeight(4),
                           ),
-                          getHorSpace(5),
-                          simpleText(
-                            "Filters",
-                            style: R.textStyle.semiBoldInter().copyWith(
-                              fontSize: 14,
-                              color: R.colors.primaryColor,
-                            ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.filter_list,
+                                size: FetchPixels.getPixelHeight(20),
+                                color: R.colors.primaryColor,
+                              ),
+                              getHorSpace(5),
+                              simpleText(
+                                _selectedPeriod,
+                                style: R.textStyle.semiBoldInter().copyWith(
+                                  fontSize: 14,
+                                  color: R.colors.primaryColor,
+                                ),
+                              ),
+                              getHorSpace(8),
+                              SvgPicture.asset(
+                                R.icons.downArrowIcon,
+                                width: FetchPixels.getPixelWidth(8),
+                                height: FetchPixels.getPixelHeight(8),
+                                colorFilter: ColorFilter.mode(
+                                  R.colors.primaryColor,
+                                  BlendMode.srcIn,
+                                ),
+                              ),
+                            ],
                           ),
-                          getHorSpace(8),
-                          SvgPicture.asset(
-                            R.icons.downArrowIcon,
-                            width: FetchPixels.getPixelWidth(8),
-                            height: FetchPixels.getPixelHeight(8),
-                            colorFilter: ColorFilter.mode(
-                              R.colors.primaryColor,
-                              BlendMode.srcIn,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ],
                   ),
                   getVerSpace(25),
                   GridView.count(
                     shrinkWrap: true,
-                    physics: NeverScrollableScrollPhysics(),
+                    physics: const NeverScrollableScrollPhysics(),
                     crossAxisCount: 2,
                     mainAxisSpacing: FetchPixels.getPixelHeight(15),
                     crossAxisSpacing: FetchPixels.getPixelWidth(15),
-                    childAspectRatio: 0.9,
-                    children: [
-                      _buildExpenseCard(
-                        label: "Food",
-                        progress: 0.78,
-                        color: R.colors.primaryColor,
+                    childAspectRatio: 0.85,
+                    children: ExpenseCategory.values.map((category) {
+                      final spent = categoryTotals[category] ?? 0.0;
+                      final limit = budgetProvider.categoryLimit(
+                        monthKey,
+                        category.displayName,
+                      );
+                      final progress = limit > 0
+                          ? (spent / limit).clamp(0.0, 1.0)
+                          : (totalExpenses > 0
+                                ? (spent / totalExpenses).clamp(0.0, 1.0)
+                                : 0.0);
+                      return _buildExpenseCard(
+                        label: category.displayName,
+                        spent: spent,
+                        progress: progress,
+                        color: ExpenseProvider.colorForCategory(category),
                         onTap: () {
                           Constant.navigateToRoute(
                             context,
                             Routes.expenseDetails,
                           );
                         },
-                      ),
-                      _buildExpenseCard(
-                        label: "Transport",
-                        progress: 0.41,
-                        color: const Color(0xFFFF9800),
-                        onTap: () {
-                          Constant.navigateToRoute(
-                            context,
-                            Routes.expenseDetails,
-                          );
-                        },
-                      ),
-                      _buildExpenseCard(
-                        label: "Bills",
-                        progress: 0.79,
-                        color: const Color(0xFF9C27B0),
-                        onTap: () {
-                          Constant.navigateToRoute(
-                            context,
-                            Routes.expenseDetails,
-                          );
-                        },
-                      ),
-                      _buildExpenseCard(
-                        label: "Shopping",
-                        progress: 0.67,
-                        color: const Color(0xFFE91E63),
-                        onTap: () {
-                          Constant.navigateToRoute(
-                            context,
-                            Routes.expenseDetails,
-                          );
-                        },
-                      ),
-                      _buildExpenseCard(
-                        label: "Health",
-                        progress: 0.31,
-                        color: const Color(0xFF00BCD4),
-                        onTap: () {
-                          Constant.navigateToRoute(
-                            context,
-                            Routes.expenseDetails,
-                          );
-                        },
-                      ),
-                      _buildExpenseCard(
-                        label: "Entertainment",
-                        progress: 0.63,
-                        color: const Color(0xFFE040FB),
-                        onTap: () {
-                          Constant.navigateToRoute(
-                            context,
-                            Routes.expenseDetails,
-                          );
-                        },
-                      ),
-                      _buildExpenseCard(
-                        label: "Others",
-                        progress: 0.38,
-                        color: const Color(0xFF009688),
-                        onTap: () {
-                          Constant.navigateToRoute(
-                            context,
-                            Routes.expenseDetails,
-                          );
-                        },
-                      ),
-                    ],
+                      );
+                    }).toList(),
                   ),
                   getVerSpace(30),
                 ],

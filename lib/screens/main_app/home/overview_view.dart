@@ -1,15 +1,17 @@
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
-import "package:expenzo/data/expense_data.dart";
+import "package:expenzo/provider/budget_provider.dart";
+import "package:expenzo/provider/expense_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/screens/main_app/home/widgets/donut_chart_pill.dart";
 import "package:expenzo/screens/main_app/home/widgets/donut_chart/donut_chart_config.dart";
+import "package:expenzo/screens/main_app/home/widgets/donut_chart/donut_segment.dart";
 import "package:expenzo/screens/main_app/home/widgets/donut_chart/expense_donut_chart.dart";
 import "package:expenzo/widgets/my_container.dart";
 import "package:expenzo/widgets/selection_bottom_sheet.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/flutter_svg.dart";
-import "package:intl/intl.dart";
+import "package:provider/provider.dart";
 
 class OverviewView extends StatefulWidget {
   const OverviewView({super.key});
@@ -21,47 +23,11 @@ class OverviewView extends StatefulWidget {
 class _OverviewViewState extends State<OverviewView> {
   String _selectedPeriod = "This month";
 
-  static const List<SelectionOption<String>> _periodOptions = [
-    SelectionOption(
-      value: "This month",
-      label: "This month",
-      subtitle: "Current billing cycle up to today",
-      icon: Icons.calendar_today_outlined,
-    ),
-    SelectionOption(
-      value: "Last month",
-      label: "Last month",
-      subtitle: "Previous full calendar month",
-      icon: Icons.history_outlined,
-    ),
-    SelectionOption(
-      value: "Last 3 months",
-      label: "Last 3 months",
-      subtitle: "90-day rolling spending summary",
-      icon: Icons.date_range_outlined,
-    ),
-  ];
-
-  String get _periodRangeLabel {
-    final now = DateTime.now();
-    switch (_selectedPeriod) {
-      case "Last month":
-        final lastMonth = DateTime(now.year, now.month - 1, 1);
-        return DateFormat("MMMM yyyy").format(lastMonth);
-      case "Last 3 months":
-        final threeMonthsAgo = DateTime(now.year, now.month - 2, 1);
-        return "${DateFormat("MMM").format(threeMonthsAgo)} – ${DateFormat("MMM yyyy").format(now)}";
-      case "This month":
-      default:
-        return "Till today — ${DateFormat("dd/MM/yy").format(now)}";
-    }
-  }
-
   Future<void> _pickPeriod() async {
     final picked = await showSelectionBottomSheet<String>(
       context: context,
       title: "Select Overview Period",
-      options: _periodOptions,
+      options: ExpenseProvider.periodOptions,
       selectedValue: _selectedPeriod,
     );
     if (picked != null && mounted) {
@@ -108,8 +74,47 @@ class _OverviewViewState extends State<OverviewView> {
     );
   }
 
+  (String label, Color color) _spendingRate(
+    double totalBudget,
+    double totalExpenses,
+  ) {
+    if (totalBudget <= 0) {
+      return ("No budget set", R.colors.dimTextColor);
+    }
+    final pct = ((totalExpenses / totalBudget) * 100).round();
+    if (pct <= 50) {
+      return ("Excellent ($pct%)", R.colors.secondaryColor);
+    } else if (pct <= 80) {
+      return ("Moderate ($pct%)", R.colors.transportColor);
+    } else if (pct <= 100) {
+      return ("High ($pct%)", R.colors.redColor);
+    }
+    return ("Over Budget ($pct%)", R.colors.redColor);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final expenseProvider = context.watch<ExpenseProvider>();
+    final budgetProvider = context.watch<BudgetProvider>();
+
+    final totalBudget = budgetProvider.totalBudgetForPeriod(_selectedPeriod);
+    final totalExpenses = expenseProvider.totalExpensesForPeriod(_selectedPeriod);
+    final netAmount = totalBudget - totalExpenses;
+    final (rateLabel, rateColor) = _spendingRate(totalBudget, totalExpenses);
+
+    final liveSegments = expenseProvider.donutSegmentsForPeriod(_selectedPeriod);
+    final hasExpenses = liveSegments.isNotEmpty;
+    final chartSegments = hasExpenses
+        ? liveSegments
+        : [
+            DonutSegment(
+              label: "No expenses",
+              value: 1,
+              color: R.colors.lightGreyColor,
+              emoji: "",
+            ),
+          ];
+
     final legendItems = <(String, Color)>[
       ("Food", R.colors.foodColor),
       ("Transport", R.colors.transportColor),
@@ -154,7 +159,7 @@ class _OverviewViewState extends State<OverviewView> {
             getHorSpace(6),
             Flexible(
               child: simpleText(
-                _periodRangeLabel,
+                ExpenseProvider.formatPeriodRange(_selectedPeriod),
                 overflow: TextOverflow.ellipsis,
                 style: R.textStyle.mediumInter().copyWith(fontSize: 14),
               ),
@@ -187,7 +192,7 @@ class _OverviewViewState extends State<OverviewView> {
                       ),
                       getVerSpace(10),
                       simpleText(
-                        "\$2000",
+                        ExpenseProvider.formatCurrency(totalBudget),
                         style: R.textStyle.boldInter().copyWith(
                           fontSize: 22,
                           color: R.colors.secondaryColor,
@@ -210,7 +215,7 @@ class _OverviewViewState extends State<OverviewView> {
                       ),
                       getVerSpace(10),
                       simpleText(
-                        "\$1450",
+                        ExpenseProvider.formatCurrency(totalExpenses),
                         style: R.textStyle.boldInter().copyWith(
                           fontSize: 22,
                           color: R.colors.redColor,
@@ -231,10 +236,14 @@ class _OverviewViewState extends State<OverviewView> {
                   ),
                   getHorSpace(10),
                   simpleText(
-                    "+\$550",
+                    netAmount >= 0
+                        ? "+${ExpenseProvider.formatCurrency(netAmount)}"
+                        : ExpenseProvider.formatCurrency(netAmount),
                     style: R.textStyle.boldInter().copyWith(
                       fontSize: 17,
-                      color: R.colors.secondaryColor,
+                      color: netAmount >= 0
+                          ? R.colors.secondaryColor
+                          : R.colors.redColor,
                     ),
                   ),
                 ],
@@ -272,25 +281,36 @@ class _OverviewViewState extends State<OverviewView> {
               height: FetchPixels.getPixelHeight(9),
               width: FetchPixels.getPixelWidth(9),
               decoration: BoxDecoration(
-                color: R.colors.secondaryColor,
+                color: rateColor,
                 shape: BoxShape.circle,
               ),
             ),
             getHorSpace(10),
             simpleText(
-              "Excellent (23%)",
+              rateLabel,
               style: R.textStyle.semiBoldInter().copyWith(
                 fontSize: 13,
-                color: R.colors.secondaryColor,
+                color: rateColor,
               ),
             ),
           ],
         ),
         getVerSpace(25),
         ExpenseDonutChart(
-          segments: expenseDataRepository.overviewDonutSegments,
+          segments: chartSegments,
           config: const DonutChartConfig(),
         ),
+        if (!hasExpenses) ...[
+          getVerSpace(10),
+          simpleText(
+            "No expenses recorded for $_selectedPeriod yet. Tap + to add one.",
+            style: R.textStyle.regularInter().copyWith(
+              fontSize: 12,
+              color: R.colors.dimTextColor,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
         getVerSpace(20),
         Wrap(
           alignment: WrapAlignment.center,
