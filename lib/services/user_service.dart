@@ -1,3 +1,4 @@
+import "package:expenzo/utils/logger.dart";
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -27,9 +28,9 @@ class UserService {
           .doc(userProfile.uid)
           .set(userProfile.toJson());
 
-      debugPrint('User profile created: ${userProfile.uid}');
+      AppLogger.d('User profile created: ${userProfile.uid}');
     } catch (e) {
-      debugPrint('Failed to create user profile: $e');
+      AppLogger.d('Failed to create user profile: $e');
       rethrow;
     }
   }
@@ -46,7 +47,7 @@ class UserService {
 
       return UserProfile.fromJson(docSnapshot.data()!);
     } catch (e) {
-      debugPrint('Failed to get user profile: $e');
+      AppLogger.d('Failed to get user profile: $e');
       rethrow;
     }
   }
@@ -67,9 +68,9 @@ class UserService {
           .doc(userProfile.uid)
           .update(userProfile.toJson());
 
-      debugPrint('User profile updated: ${userProfile.uid}');
+      AppLogger.d('User profile updated: ${userProfile.uid}');
     } catch (e) {
-      debugPrint('Failed to update user profile: $e');
+      AppLogger.d('Failed to update user profile: $e');
       rethrow;
     }
   }
@@ -82,9 +83,9 @@ class UserService {
         'updatedAt': DateTime.now().toIso8601String(),
       });
 
-      debugPrint('Display name updated: $displayName');
+      AppLogger.d('Display name updated: $displayName');
     } catch (e) {
-      debugPrint('Failed to update display name: $e');
+      AppLogger.d('Failed to update display name: $e');
       rethrow;
     }
   }
@@ -97,9 +98,9 @@ class UserService {
         'updatedAt': DateTime.now().toIso8601String(),
       });
 
-      debugPrint('Phone number updated: $phoneNumber');
+      AppLogger.d('Phone number updated: $phoneNumber');
     } catch (e) {
-      debugPrint('Failed to update phone number: $e');
+      AppLogger.d('Failed to update phone number: $e');
       rethrow;
     }
   }
@@ -117,7 +118,7 @@ class UserService {
       final snapshot = await uploadTask;
       final downloadUrl = await snapshot.ref.getDownloadURL();
 
-      debugPrint('Profile image uploaded: $downloadUrl');
+      AppLogger.d('Profile image uploaded: $downloadUrl');
 
       // Update user profile with new photo URL
       await _firestore.collection(_usersCollection).doc(uid).update({
@@ -127,7 +128,7 @@ class UserService {
 
       return downloadUrl;
     } catch (e) {
-      debugPrint('Failed to upload profile image: $e');
+      AppLogger.d('Failed to upload profile image: $e');
       rethrow;
     }
   }
@@ -143,9 +144,9 @@ class UserService {
         'updatedAt': DateTime.now().toIso8601String(),
       });
 
-      debugPrint('Profile image deleted');
+      AppLogger.d('Profile image deleted');
     } catch (e) {
-      debugPrint('Failed to delete profile image: $e');
+      AppLogger.d('Failed to delete profile image: $e');
       rethrow;
     }
   }
@@ -161,9 +162,9 @@ class UserService {
         'updatedAt': DateTime.now().toIso8601String(),
       });
 
-      debugPrint('User preferences updated');
+      AppLogger.d('User preferences updated');
     } catch (e) {
-      debugPrint('Failed to update user preferences: $e');
+      AppLogger.d('Failed to update user preferences: $e');
       rethrow;
     }
   }
@@ -173,9 +174,9 @@ class UserService {
     try {
       await _firestore.collection(_usersCollection).doc(uid).delete();
 
-      debugPrint('User profile deleted: $uid');
+      AppLogger.d('User profile deleted: $uid');
     } catch (e) {
-      debugPrint('Failed to delete user profile: $e');
+      AppLogger.d('Failed to delete user profile: $e');
       rethrow;
     }
   }

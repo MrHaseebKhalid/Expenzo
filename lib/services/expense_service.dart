@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import "package:expenzo/utils/logger.dart";
 import '../models/adapters/expense_adapter.dart';
 import '../models/expense_model.dart';
 import 'hive_service.dart';
@@ -20,9 +20,9 @@ class ExpenseService {
       final box = _hiveService.expenses;
       final hiveExpense = HiveExpense.fromExpense(expense);
       await box.put(expense.id, hiveExpense);
-      debugPrint('Expense added: ${expense.id}');
+      AppLogger.d('Expense added: ${expense.id}');
     } catch (e) {
-      debugPrint('Failed to add expense: $e');
+      AppLogger.d('Failed to add expense: $e');
       rethrow;
     }
   }
@@ -33,9 +33,9 @@ class ExpenseService {
       final box = _hiveService.expenses;
       final hiveExpense = HiveExpense.fromExpense(expense);
       await box.put(expense.id, hiveExpense);
-      debugPrint('Expense updated: ${expense.id}');
+      AppLogger.d('Expense updated: ${expense.id}');
     } catch (e) {
-      debugPrint('Failed to update expense: $e');
+      AppLogger.d('Failed to update expense: $e');
       rethrow;
     }
   }
@@ -45,9 +45,9 @@ class ExpenseService {
     try {
       final box = _hiveService.expenses;
       await box.delete(expenseId);
-      debugPrint('Expense deleted: $expenseId');
+      AppLogger.d('Expense deleted: $expenseId');
     } catch (e) {
-      debugPrint('Failed to delete expense: $e');
+      AppLogger.d('Failed to delete expense: $e');
       rethrow;
     }
   }
@@ -60,7 +60,7 @@ class ExpenseService {
       if (hiveExpense == null) return null;
       return hiveExpense.toExpense();
     } catch (e) {
-      debugPrint('Failed to get expense: $e');
+      AppLogger.d('Failed to get expense: $e');
       return null;
     }
   }
@@ -74,7 +74,7 @@ class ExpenseService {
           .map((hiveExpense) => hiveExpense.toExpense())
           .toList();
     } catch (e) {
-      debugPrint('Failed to get all expenses: $e');
+      AppLogger.d('Failed to get all expenses: $e');
       return [];
     }
   }
@@ -89,7 +89,7 @@ class ExpenseService {
           .where((expense) => expense.category == category)
           .toList();
     } catch (e) {
-      debugPrint('Failed to get expenses by category: $e');
+      AppLogger.d('Failed to get expenses by category: $e');
       return [];
     }
   }
@@ -108,7 +108,7 @@ class ExpenseService {
           )
           .toList();
     } catch (e) {
-      debugPrint('Failed to get expenses by date range: $e');
+      AppLogger.d('Failed to get expenses by date range: $e');
       return [];
     }
   }
@@ -120,7 +120,7 @@ class ExpenseService {
       final endDate = DateTime(year, month + 1, 1);
       return getExpensesByDateRange(startDate, endDate);
     } catch (e) {
-      debugPrint('Failed to get expenses by month: $e');
+      AppLogger.d('Failed to get expenses by month: $e');
       return [];
     }
   }
@@ -131,7 +131,7 @@ class ExpenseService {
       final expenses = getExpensesByCategory(category);
       return expenses.fold(0.0, (sum, expense) => sum + expense.amount);
     } catch (e) {
-      debugPrint('Failed to get total expenses by category: $e');
+      AppLogger.d('Failed to get total expenses by category: $e');
       return 0.0;
     }
   }
@@ -142,7 +142,7 @@ class ExpenseService {
       final expenses = getExpensesByDateRange(startDate, endDate);
       return expenses.fold(0.0, (sum, expense) => sum + expense.amount);
     } catch (e) {
-      debugPrint('Failed to get total expenses by date range: $e');
+      AppLogger.d('Failed to get total expenses by date range: $e');
       return 0.0;
     }
   }
@@ -162,7 +162,7 @@ class ExpenseService {
           )
           .toList();
     } catch (e) {
-      debugPrint('Failed to search expenses: $e');
+      AppLogger.d('Failed to search expenses: $e');
       return [];
     }
   }
@@ -172,9 +172,9 @@ class ExpenseService {
     try {
       final box = _hiveService.expenses;
       await box.clear();
-      debugPrint('All expenses cleared');
+      AppLogger.d('All expenses cleared');
     } catch (e) {
-      debugPrint('Failed to clear all expenses: $e');
+      AppLogger.d('Failed to clear all expenses: $e');
       rethrow;
     }
   }

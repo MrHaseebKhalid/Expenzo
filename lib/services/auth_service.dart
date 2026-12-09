@@ -1,5 +1,5 @@
+import "package:expenzo/utils/logger.dart";
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
 
 /// Firebase Authentication Service
 ///
@@ -38,10 +38,10 @@ class AuthService {
       // Send email verification
       await userCredential.user?.sendEmailVerification();
 
-      debugPrint('User registered successfully');
+      AppLogger.d('User registered successfully');
       return userCredential;
     } on FirebaseAuthException catch (e) {
-      debugPrint('Registration failed: ${e.code}');
+      AppLogger.d('Registration failed: ${e.code}');
       rethrow;
     }
   }
@@ -57,10 +57,10 @@ class AuthService {
         password: password,
       );
 
-      debugPrint('User logged in successfully');
+      AppLogger.d('User logged in successfully');
       return userCredential;
     } on FirebaseAuthException catch (e) {
-      debugPrint('Login failed: ${e.code}');
+      AppLogger.d('Login failed: ${e.code}');
       rethrow;
     }
   }
@@ -69,9 +69,9 @@ class AuthService {
   Future<void> sendPasswordResetEmail(String email) async {
     try {
       await _auth.sendPasswordResetEmail(email: email);
-      debugPrint('Password reset email sent');
+      AppLogger.d('Password reset email sent');
     } on FirebaseAuthException catch (e) {
-      debugPrint('Password reset failed: ${e.code}');
+      AppLogger.d('Password reset failed: ${e.code}');
       rethrow;
     }
   }
@@ -83,9 +83,9 @@ class AuthService {
   }) async {
     try {
       await _auth.confirmPasswordReset(code: code, newPassword: newPassword);
-      debugPrint('Password reset confirmed');
+      AppLogger.d('Password reset confirmed');
     } on FirebaseAuthException catch (e) {
-      debugPrint('Password reset confirmation failed: ${e.code}');
+      AppLogger.d('Password reset confirmation failed: ${e.code}');
       rethrow;
     }
   }
@@ -94,9 +94,9 @@ class AuthService {
   Future<void> updatePassword(String newPassword) async {
     try {
       await _auth.currentUser?.updatePassword(newPassword);
-      debugPrint('Password updated successfully');
+      AppLogger.d('Password updated successfully');
     } on FirebaseAuthException catch (e) {
-      debugPrint('Password update failed: ${e.code}');
+      AppLogger.d('Password update failed: ${e.code}');
       rethrow;
     }
   }
@@ -105,9 +105,9 @@ class AuthService {
   Future<void> sendEmailVerification() async {
     try {
       await _auth.currentUser?.sendEmailVerification();
-      debugPrint('Email verification sent');
+      AppLogger.d('Email verification sent');
     } on FirebaseAuthException catch (e) {
-      debugPrint('Email verification failed: ${e.code}');
+      AppLogger.d('Email verification failed: ${e.code}');
       rethrow;
     }
   }
@@ -116,9 +116,9 @@ class AuthService {
   Future<void> reloadUser() async {
     try {
       await _auth.currentUser?.reload();
-      debugPrint('User data reloaded');
+      AppLogger.d('User data reloaded');
     } on FirebaseAuthException catch (e) {
-      debugPrint('User reload failed: ${e.code}');
+      AppLogger.d('User reload failed: ${e.code}');
       rethrow;
     }
   }
@@ -127,9 +127,9 @@ class AuthService {
   Future<void> signOut() async {
     try {
       await _auth.signOut();
-      debugPrint('User logged out successfully');
+      AppLogger.d('User logged out successfully');
     } on FirebaseAuthException catch (e) {
-      debugPrint('Logout failed: ${e.code}');
+      AppLogger.d('Logout failed: ${e.code}');
       rethrow;
     }
   }
@@ -138,9 +138,9 @@ class AuthService {
   Future<void> deleteAccount() async {
     try {
       await _auth.currentUser?.delete();
-      debugPrint('User account deleted successfully');
+      AppLogger.d('User account deleted successfully');
     } on FirebaseAuthException catch (e) {
-      debugPrint('Account deletion failed: ${e.code}');
+      AppLogger.d('Account deletion failed: ${e.code}');
       rethrow;
     }
   }
@@ -149,9 +149,9 @@ class AuthService {
   Future<void> updateDisplayName(String displayName) async {
     try {
       await _auth.currentUser?.updateDisplayName(displayName);
-      debugPrint('Display name updated successfully');
+      AppLogger.d('Display name updated successfully');
     } on FirebaseAuthException catch (e) {
-      debugPrint('Display name update failed: ${e.code}');
+      AppLogger.d('Display name update failed: ${e.code}');
       rethrow;
     }
   }
@@ -160,9 +160,9 @@ class AuthService {
   Future<void> updateUserEmail(String newEmail) async {
     try {
       await _auth.currentUser?.verifyBeforeUpdateEmail(newEmail);
-      debugPrint('Email update verification sent');
+      AppLogger.d('Email update verification sent');
     } on FirebaseAuthException catch (e) {
-      debugPrint('Email update failed: ${e.code}');
+      AppLogger.d('Email update failed: ${e.code}');
       rethrow;
     }
   }

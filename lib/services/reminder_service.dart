@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import "package:expenzo/utils/logger.dart";
 import '../models/adapters/reminder_adapter.dart';
 import '../models/reminder_model.dart';
 import 'hive_service.dart';
@@ -20,9 +20,9 @@ class ReminderService {
       final box = _hiveService.reminders;
       final hiveReminder = HiveReminder.fromReminder(reminder);
       await box.put(reminder.id, hiveReminder);
-      debugPrint('Reminder added: ${reminder.id}');
+      AppLogger.d('Reminder added: ${reminder.id}');
     } catch (e) {
-      debugPrint('Failed to add reminder: $e');
+      AppLogger.d('Failed to add reminder: $e');
       rethrow;
     }
   }
@@ -33,9 +33,9 @@ class ReminderService {
       final box = _hiveService.reminders;
       final hiveReminder = HiveReminder.fromReminder(reminder);
       await box.put(reminder.id, hiveReminder);
-      debugPrint('Reminder updated: ${reminder.id}');
+      AppLogger.d('Reminder updated: ${reminder.id}');
     } catch (e) {
-      debugPrint('Failed to update reminder: $e');
+      AppLogger.d('Failed to update reminder: $e');
       rethrow;
     }
   }
@@ -45,9 +45,9 @@ class ReminderService {
     try {
       final box = _hiveService.reminders;
       await box.delete(reminderId);
-      debugPrint('Reminder deleted: $reminderId');
+      AppLogger.d('Reminder deleted: $reminderId');
     } catch (e) {
-      debugPrint('Failed to delete reminder: $e');
+      AppLogger.d('Failed to delete reminder: $e');
       rethrow;
     }
   }
@@ -60,7 +60,7 @@ class ReminderService {
       if (hiveReminder == null) return null;
       return hiveReminder.toReminder();
     } catch (e) {
-      debugPrint('Failed to get reminder: $e');
+      AppLogger.d('Failed to get reminder: $e');
       return null;
     }
   }
@@ -71,7 +71,7 @@ class ReminderService {
       final box = _hiveService.reminders;
       return box.values.cast<HiveReminder>().map((hiveReminder) => hiveReminder.toReminder()).toList();
     } catch (e) {
-      debugPrint('Failed to get all reminders: $e');
+      AppLogger.d('Failed to get all reminders: $e');
       return [];
     }
   }
@@ -86,7 +86,7 @@ class ReminderService {
           .where((reminder) => reminder.status == status)
           .toList();
     } catch (e) {
-      debugPrint('Failed to get reminders by status: $e');
+      AppLogger.d('Failed to get reminders by status: $e');
       return [];
     }
   }
@@ -101,7 +101,7 @@ class ReminderService {
           .where((reminder) => reminder.category == category)
           .toList();
     } catch (e) {
-      debugPrint('Failed to get reminders by category: $e');
+      AppLogger.d('Failed to get reminders by category: $e');
       return [];
     }
   }
@@ -118,7 +118,7 @@ class ReminderService {
               reminder.finalDate.isBefore(endDate))
           .toList();
     } catch (e) {
-      debugPrint('Failed to get reminders by date range: $e');
+      AppLogger.d('Failed to get reminders by date range: $e');
       return [];
     }
   }
@@ -142,7 +142,7 @@ class ReminderService {
           reminder.finalDate.isBefore(now) &&
           reminder.status != ReminderStatus.completed).toList();
     } catch (e) {
-      debugPrint('Failed to get overdue reminders: $e');
+      AppLogger.d('Failed to get overdue reminders: $e');
       return [];
     }
   }
@@ -159,7 +159,7 @@ class ReminderService {
         await updateReminder(updatedReminder);
       }
     } catch (e) {
-      debugPrint('Failed to mark reminder as completed: $e');
+      AppLogger.d('Failed to mark reminder as completed: $e');
       rethrow;
     }
   }
@@ -179,7 +179,7 @@ class ReminderService {
         }
       }
     } catch (e) {
-      debugPrint('Failed to update reminder statuses: $e');
+      AppLogger.d('Failed to update reminder statuses: $e');
     }
   }
 
@@ -196,7 +196,7 @@ class ReminderService {
               (reminder.description?.toLowerCase().contains(lowerQuery) ?? false))
           .toList();
     } catch (e) {
-      debugPrint('Failed to search reminders: $e');
+      AppLogger.d('Failed to search reminders: $e');
       return [];
     }
   }
@@ -206,9 +206,9 @@ class ReminderService {
     try {
       final box = _hiveService.reminders;
       await box.clear();
-      debugPrint('All reminders cleared');
+      AppLogger.d('All reminders cleared');
     } catch (e) {
-      debugPrint('Failed to clear all reminders: $e');
+      AppLogger.d('Failed to clear all reminders: $e');
       rethrow;
     }
   }

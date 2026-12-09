@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import "package:expenzo/utils/logger.dart";
 import '../models/adapters/transaction_adapter.dart';
 import '../models/transaction_model.dart';
 import 'hive_service.dart';
@@ -20,9 +20,9 @@ class TransactionService {
       final box = _hiveService.transactions;
       final hiveTransaction = HiveTransaction.fromTransaction(transaction);
       await box.put(transaction.id, hiveTransaction);
-      debugPrint('Transaction added: ${transaction.id}');
+      AppLogger.d('Transaction added: ${transaction.id}');
     } catch (e) {
-      debugPrint('Failed to add transaction: $e');
+      AppLogger.d('Failed to add transaction: $e');
       rethrow;
     }
   }
@@ -33,9 +33,9 @@ class TransactionService {
       final box = _hiveService.transactions;
       final hiveTransaction = HiveTransaction.fromTransaction(transaction);
       await box.put(transaction.id, hiveTransaction);
-      debugPrint('Transaction updated: ${transaction.id}');
+      AppLogger.d('Transaction updated: ${transaction.id}');
     } catch (e) {
-      debugPrint('Failed to update transaction: $e');
+      AppLogger.d('Failed to update transaction: $e');
       rethrow;
     }
   }
@@ -45,9 +45,9 @@ class TransactionService {
     try {
       final box = _hiveService.transactions;
       await box.delete(transactionId);
-      debugPrint('Transaction deleted: $transactionId');
+      AppLogger.d('Transaction deleted: $transactionId');
     } catch (e) {
-      debugPrint('Failed to delete transaction: $e');
+      AppLogger.d('Failed to delete transaction: $e');
       rethrow;
     }
   }
@@ -60,7 +60,7 @@ class TransactionService {
       if (hiveTransaction == null) return null;
       return hiveTransaction.toTransaction();
     } catch (e) {
-      debugPrint('Failed to get transaction: $e');
+      AppLogger.d('Failed to get transaction: $e');
       return null;
     }
   }
@@ -71,7 +71,7 @@ class TransactionService {
       final box = _hiveService.transactions;
       return box.values.cast<HiveTransaction>().map((hiveTransaction) => hiveTransaction.toTransaction()).toList();
     } catch (e) {
-      debugPrint('Failed to get all transactions: $e');
+      AppLogger.d('Failed to get all transactions: $e');
       return [];
     }
   }
@@ -86,7 +86,7 @@ class TransactionService {
           .where((transaction) => transaction.category == category)
           .toList();
     } catch (e) {
-      debugPrint('Failed to get transactions by category: $e');
+      AppLogger.d('Failed to get transactions by category: $e');
       return [];
     }
   }
@@ -103,7 +103,7 @@ class TransactionService {
               transaction.date.isBefore(endDate))
           .toList();
     } catch (e) {
-      debugPrint('Failed to get transactions by date range: $e');
+      AppLogger.d('Failed to get transactions by date range: $e');
       return [];
     }
   }
@@ -115,7 +115,7 @@ class TransactionService {
       final endDate = DateTime(year, month + 1, 1);
       return getTransactionsByDateRange(startDate, endDate);
     } catch (e) {
-      debugPrint('Failed to get transactions by month: $e');
+      AppLogger.d('Failed to get transactions by month: $e');
       return [];
     }
   }
@@ -130,7 +130,7 @@ class TransactionService {
           .where((transaction) => transaction.status == status)
           .toList();
     } catch (e) {
-      debugPrint('Failed to get transactions by status: $e');
+      AppLogger.d('Failed to get transactions by status: $e');
       return [];
     }
   }
@@ -148,7 +148,7 @@ class TransactionService {
               (transaction.description?.toLowerCase().contains(lowerQuery) ?? false))
           .toList();
     } catch (e) {
-      debugPrint('Failed to search transactions: $e');
+      AppLogger.d('Failed to search transactions: $e');
       return [];
     }
   }
@@ -159,7 +159,7 @@ class TransactionService {
       final transactions = getTransactionsByCategory(category);
       return transactions.fold(0.0, (sum, transaction) => sum + transaction.amount);
     } catch (e) {
-      debugPrint('Failed to get total amount by category: $e');
+      AppLogger.d('Failed to get total amount by category: $e');
       return 0.0;
     }
   }
@@ -170,7 +170,7 @@ class TransactionService {
       final transactions = getTransactionsByDateRange(startDate, endDate);
       return transactions.fold(0.0, (sum, transaction) => sum + transaction.amount);
     } catch (e) {
-      debugPrint('Failed to get total amount by date range: $e');
+      AppLogger.d('Failed to get total amount by date range: $e');
       return 0.0;
     }
   }
@@ -180,9 +180,9 @@ class TransactionService {
     try {
       final box = _hiveService.transactions;
       await box.clear();
-      debugPrint('All transactions cleared');
+      AppLogger.d('All transactions cleared');
     } catch (e) {
-      debugPrint('Failed to clear all transactions: $e');
+      AppLogger.d('Failed to clear all transactions: $e');
       rethrow;
     }
   }

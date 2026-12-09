@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import "package:expenzo/utils/logger.dart";
 import '../models/expense_model.dart';
 import 'expense_service.dart';
 import 'budget_service.dart';
@@ -21,7 +21,7 @@ class AnalyticsService {
       final expenses = _expenseService.getExpensesByMonth(year, month);
       return expenses.fold(0.0, (sum, expense) => sum + expense.amount);
     } catch (e) {
-      debugPrint('Failed to calculate total expenses for month: $e');
+      AppLogger.d('Failed to calculate total expenses for month: $e');
       return 0.0;
     }
   }
@@ -42,7 +42,7 @@ class AnalyticsService {
 
       return categoryTotals;
     } catch (e) {
-      debugPrint('Failed to calculate expenses by category for month: $e');
+      AppLogger.d('Failed to calculate expenses by category for month: $e');
       return {};
     }
   }
@@ -63,7 +63,7 @@ class AnalyticsService {
 
       return trend;
     } catch (e) {
-      debugPrint('Failed to calculate spending trend: $e');
+      AppLogger.d('Failed to calculate spending trend: $e');
       return {};
     }
   }
@@ -81,7 +81,7 @@ class AnalyticsService {
       final totalExpenses = getTotalExpensesForMonth(year, month);
       return (totalExpenses / budget.totalBudget) * 100;
     } catch (e) {
-      debugPrint('Failed to calculate budget adherence: $e');
+      AppLogger.d('Failed to calculate budget adherence: $e');
       return 0.0;
     }
   }
@@ -118,7 +118,7 @@ class AnalyticsService {
 
       return breakdown;
     } catch (e) {
-      debugPrint('Failed to calculate category spending breakdown: $e');
+      AppLogger.d('Failed to calculate category spending breakdown: $e');
       return [];
     }
   }
@@ -148,7 +148,7 @@ class AnalyticsService {
         'percentageChange': percentageChange,
       };
     } catch (e) {
-      debugPrint('Failed to calculate monthly comparison: $e');
+      AppLogger.d('Failed to calculate monthly comparison: $e');
       return {};
     }
   }
@@ -192,7 +192,7 @@ class AnalyticsService {
 
       return score.clamp(0.0, 100.0);
     } catch (e) {
-      debugPrint('Failed to calculate financial health score: $e');
+      AppLogger.d('Failed to calculate financial health score: $e');
       return 50.0;
     }
   }
@@ -207,7 +207,7 @@ class AnalyticsService {
       final breakdown = getCategorySpendingBreakdown(year, month);
       return breakdown.take(limit).toList();
     } catch (e) {
-      debugPrint('Failed to get top spending categories: $e');
+      AppLogger.d('Failed to get top spending categories: $e');
       return [];
     }
   }
@@ -219,7 +219,7 @@ class AnalyticsService {
       final daysInMonth = DateTime(year, month + 1, 0).day;
       return totalExpenses / daysInMonth;
     } catch (e) {
-      debugPrint('Failed to calculate average daily spending: $e');
+      AppLogger.d('Failed to calculate average daily spending: $e');
       return 0.0;
     }
   }

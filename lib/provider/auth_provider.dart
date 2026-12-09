@@ -1,3 +1,4 @@
+import "package:expenzo/utils/logger.dart";
 import "dart:async";
 
 import "package:flutter/material.dart";
@@ -147,7 +148,7 @@ class AuthProvider with ChangeNotifier {
           });
         } catch (e) {
           // Ignore errors if PageController is disposed
-          debugPrint('PageController error in changeOpenerPageLoop: $e');
+          AppLogger.d('PageController error in changeOpenerPageLoop: $e');
         }
       });
     }

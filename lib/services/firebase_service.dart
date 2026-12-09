@@ -1,3 +1,4 @@
+import "package:expenzo/utils/logger.dart";
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -52,12 +53,12 @@ class FirebaseService {
         return true;
       };
 
-      debugPrint('Firebase initialized successfully');
-      debugPrint(
+      AppLogger.d('Firebase initialized successfully');
+      AppLogger.d(
         'Note: App Check warnings can be ignored for MVP. Configure firebase_app_check for production security.',
       );
     } catch (e) {
-      debugPrint('Firebase initialization failed: $e');
+      AppLogger.d('Firebase initialization failed: $e');
       rethrow;
     }
   }

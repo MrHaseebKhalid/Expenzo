@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import "package:expenzo/utils/logger.dart";
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/adapters/expense_adapter.dart';
 import '../models/adapters/budget_adapter.dart';
@@ -49,9 +49,9 @@ class HiveService {
       await Hive.openBox(remindersBox);
       await Hive.openBox(usersBox);
 
-      debugPrint('Hive initialized successfully');
+      AppLogger.d('Hive initialized successfully');
     } catch (e) {
-      debugPrint('Hive initialization failed: $e');
+      AppLogger.d('Hive initialization failed: $e');
       rethrow;
     }
   }
@@ -90,12 +90,12 @@ class HiveService {
     await categories.clear();
     await reminders.clear();
     await users.clear();
-    debugPrint('All Hive boxes cleared');
+    AppLogger.d('All Hive boxes cleared');
   }
 
   /// Close all boxes
   static Future<void> close() async {
     await Hive.close();
-    debugPrint('Hive closed');
+    AppLogger.d('Hive closed');
   }
 }

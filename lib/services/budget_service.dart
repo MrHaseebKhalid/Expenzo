@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import "package:expenzo/utils/logger.dart";
 import '../models/adapters/budget_adapter.dart';
 import '../models/budget_model.dart';
 import 'hive_service.dart';
@@ -20,9 +20,9 @@ class BudgetService {
       final box = _hiveService.budgets;
       final hiveBudget = HiveBudget.fromBudget(budget);
       await box.put(budget.id, hiveBudget);
-      debugPrint('Budget added: ${budget.id}');
+      AppLogger.d('Budget added: ${budget.id}');
     } catch (e) {
-      debugPrint('Failed to add budget: $e');
+      AppLogger.d('Failed to add budget: $e');
       rethrow;
     }
   }
@@ -33,9 +33,9 @@ class BudgetService {
       final box = _hiveService.budgets;
       final hiveBudget = HiveBudget.fromBudget(budget);
       await box.put(budget.id, hiveBudget);
-      debugPrint('Budget updated: ${budget.id}');
+      AppLogger.d('Budget updated: ${budget.id}');
     } catch (e) {
-      debugPrint('Failed to update budget: $e');
+      AppLogger.d('Failed to update budget: $e');
       rethrow;
     }
   }
@@ -45,9 +45,9 @@ class BudgetService {
     try {
       final box = _hiveService.budgets;
       await box.delete(budgetId);
-      debugPrint('Budget deleted: $budgetId');
+      AppLogger.d('Budget deleted: $budgetId');
     } catch (e) {
-      debugPrint('Failed to delete budget: $e');
+      AppLogger.d('Failed to delete budget: $e');
       rethrow;
     }
   }
@@ -60,7 +60,7 @@ class BudgetService {
       if (hiveBudget == null) return null;
       return hiveBudget.toBudget();
     } catch (e) {
-      debugPrint('Failed to get budget: $e');
+      AppLogger.d('Failed to get budget: $e');
       return null;
     }
   }
@@ -71,7 +71,7 @@ class BudgetService {
       final box = _hiveService.budgets;
       return box.values.cast<HiveBudget>().map((hiveBudget) => hiveBudget.toBudget()).toList();
     } catch (e) {
-      debugPrint('Failed to get all budgets: $e');
+      AppLogger.d('Failed to get all budgets: $e');
       return [];
     }
   }
@@ -85,7 +85,7 @@ class BudgetService {
       }
       return null;
     } catch (e) {
-      debugPrint('Failed to get budget by month: $e');
+      AppLogger.d('Failed to get budget by month: $e');
       return null;
     }
   }
@@ -99,7 +99,7 @@ class BudgetService {
         await updateBudget(updatedBudget);
       }
     } catch (e) {
-      debugPrint('Failed to update budget expenses: $e');
+      AppLogger.d('Failed to update budget expenses: $e');
       rethrow;
     }
   }
@@ -114,7 +114,7 @@ class BudgetService {
       }
       return null;
     } catch (e) {
-      debugPrint('Failed to get budget category: $e');
+      AppLogger.d('Failed to get budget category: $e');
       return null;
     }
   }
@@ -124,9 +124,9 @@ class BudgetService {
     try {
       final box = _hiveService.budgets;
       await box.clear();
-      debugPrint('All budgets cleared');
+      AppLogger.d('All budgets cleared');
     } catch (e) {
-      debugPrint('Failed to clear all budgets: $e');
+      AppLogger.d('Failed to clear all budgets: $e');
       rethrow;
     }
   }
