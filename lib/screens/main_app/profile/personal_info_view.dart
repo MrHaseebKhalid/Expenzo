@@ -1,11 +1,15 @@
+import "package:expenzo/base/constant.dart";
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
+import "package:expenzo/provider/auth_provider.dart";
 import "package:expenzo/resources/resources.dart";
+import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_button.dart";
 import "package:expenzo/widgets/my_container.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/flutter_svg.dart";
+import "package:provider/provider.dart";
 
 class PersonalInfoView extends StatelessWidget {
   const PersonalInfoView({super.key});
@@ -74,6 +78,7 @@ class PersonalInfoView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = context.watch<AuthProvider>();
     return Scaffold(
       backgroundColor: R.colors.bgColor,
       body: Column(
@@ -129,19 +134,19 @@ class PersonalInfoView extends StatelessWidget {
                   _buildInfoCard(
                     iconPath: R.icons.profileIcon1,
                     label: "Full Name",
-                    value: "Mark Rober",
+                    value: authProvider.userFullName,
                   ),
                   _buildInfoCard(
                     iconPath: R.icons.mailIcon,
                     label: "Email Address",
-                    value: "markrober@gmail.com",
+                    value: authProvider.userEmail,
                   ),
 
                   getVerSpace(30),
                   MyButton(
                     buttonText: "Edit Profile",
                     onTap: () {
-                      // TODO: Navigate to edit profile
+                      Constant.navigateToRoute(context, Routes.editProfile);
                     },
                   ),
                   getVerSpace(30),
