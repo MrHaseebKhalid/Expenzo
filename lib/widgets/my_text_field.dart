@@ -18,6 +18,7 @@ class MyTextField extends StatelessWidget {
   final VoidCallback? onTapEyeButton;
   final ValueChanged<String>? onChanged;
   final String? showText;
+  final bool readOnly;
   final FormFieldSetter<String>? onSaved;
   final TextEditingController? controller;
   final BuildContext context;
@@ -37,6 +38,7 @@ class MyTextField extends StatelessWidget {
     this.onTapEyeButton,
     this.onChanged,
     this.showText,
+    this.readOnly = false,
     this.onSaved,
     this.controller,
     required this.context,
@@ -88,6 +90,7 @@ class MyTextField extends StatelessWidget {
             onChanged: onChanged,
             controller: controller,
             maxLines: 1,
+            readOnly: readOnly,
             obscureText: eyeIconBool,
             autofillHints: autofillHints,
 
