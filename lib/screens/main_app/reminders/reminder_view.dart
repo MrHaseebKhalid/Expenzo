@@ -92,7 +92,11 @@ class _ReminderViewState extends State<ReminderView> {
       onDismissed: (_) => reminderProvider.deleteReminder(reminder.id),
       child: GestureDetector(
         onTap: () {
-          Constant.navigateToRoute(context, Routes.reminderDetails);
+          Navigator.pushNamed(
+            context,
+            Routes.reminderDetails,
+            arguments: reminder,
+          );
         },
         child: MyContainer(
           padding: EdgeInsets.symmetric(

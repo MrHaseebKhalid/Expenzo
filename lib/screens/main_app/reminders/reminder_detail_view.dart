@@ -1,11 +1,16 @@
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
+import "package:expenzo/models/reminder_model.dart";
+import "package:expenzo/provider/reminder_provider.dart";
 import "package:expenzo/resources/resources.dart";
+import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_button.dart";
 import "package:expenzo/widgets/my_container.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/flutter_svg.dart";
+import "package:intl/intl.dart";
+import "package:provider/provider.dart";
 
 class ReminderDetailView extends StatefulWidget {
   const ReminderDetailView({super.key});
@@ -15,8 +20,6 @@ class ReminderDetailView extends StatefulWidget {
 }
 
 class _ReminderDetailViewState extends State<ReminderDetailView> {
-  bool _isCompleted = false;
-
   Widget _buildInfoCard({
     required String label,
     required String value,
@@ -80,7 +83,7 @@ class _ReminderDetailViewState extends State<ReminderDetailView> {
     );
   }
 
-  Widget _buildStatusCard() {
+  Widget _buildStatusCard(Reminder reminder, bool isCompleted) {
     return MyContainer(
       padding: EdgeInsets.symmetric(
         horizontal: FetchPixels.getPixelWidth(20),
@@ -97,16 +100,14 @@ class _ReminderDetailViewState extends State<ReminderDetailView> {
                 style: R.textStyle.semiBoldInter().copyWith(fontSize: 16),
               ),
               GestureDetector(
-                onTap: () {
-                  setState(() {
-                    _isCompleted = !_isCompleted;
-                  });
-                },
+                onTap: () => context.read<ReminderProvider>().toggleReminder(
+                  reminder.id,
+                ),
                 child: Container(
                   width: FetchPixels.getPixelWidth(24),
                   height: FetchPixels.getPixelHeight(24),
                   decoration: BoxDecoration(
-                    color: _isCompleted
+                    color: isCompleted
                         ? R.colors.secondaryColor
                         : R.colors.transparent,
                     border: Border.all(
@@ -117,7 +118,7 @@ class _ReminderDetailViewState extends State<ReminderDetailView> {
                       FetchPixels.getPixelWidth(6),
                     ),
                   ),
-                  child: _isCompleted
+                  child: isCompleted
                       ? Icon(
                           Icons.check,
                           color: R.colors.bgColor,
@@ -137,10 +138,10 @@ class _ReminderDetailViewState extends State<ReminderDetailView> {
             ),
             child: FractionallySizedBox(
               alignment: Alignment.centerLeft,
-              widthFactor: _isCompleted ? 1.0 : 0.0,
+              widthFactor: isCompleted ? 1.0 : 0.0,
               child: Container(
                 decoration: BoxDecoration(
-                  color: _isCompleted
+                  color: isCompleted
                       ? R.colors.secondaryColor
                       : R.colors.primaryColor,
                   borderRadius: BorderRadius.circular(
@@ -155,19 +156,19 @@ class _ReminderDetailViewState extends State<ReminderDetailView> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               simpleText(
-                _isCompleted ? "Completed" : "Pending",
+                isCompleted ? "Completed" : "Pending",
                 style: R.textStyle.semiBoldInter().copyWith(
                   fontSize: 14,
-                  color: _isCompleted
+                  color: isCompleted
                       ? R.colors.secondaryColor
                       : R.colors.primaryColor,
                 ),
               ),
               simpleText(
-                _isCompleted ? "100%" : "0%",
+                isCompleted ? "100%" : "0%",
                 style: R.textStyle.boldInter().copyWith(
                   fontSize: 14,
-                  color: _isCompleted
+                  color: isCompleted
                       ? R.colors.secondaryColor
                       : R.colors.primaryColor,
                 ),
@@ -181,6 +182,43 @@ class _ReminderDetailViewState extends State<ReminderDetailView> {
 
   @override
   Widget build(BuildContext context) {
+    final routeReminder =
+        ModalRoute.of(context)?.settings.arguments as Reminder?;
+    final reminderProvider = context.watch<ReminderProvider>();
+    final reminder = routeReminder == null
+        ? null
+        : reminderProvider.reminders.firstWhere(
+            (r) => r.id == routeReminder.id,
+            orElse: () => routeReminder,
+          );
+
+    if (reminder == null) {
+      return Scaffold(
+        backgroundColor: R.colors.bgColor,
+        body: Center(
+          child: simpleText(
+            "Reminder not found",
+            style: R.textStyle.mediumInter().copyWith(
+              fontSize: 14,
+              color: R.colors.dimTextColor,
+            ),
+          ),
+        ),
+      );
+    }
+
+    final liveStatus = ReminderProvider.resolveStatus(reminder);
+    final isCompleted = liveStatus == ReminderStatus.completed;
+    final formattedDate = DateFormat("dd/MM/yyyy").format(reminder.finalDate);
+    final daysLeft = ReminderProvider.calculateDaysLeft(reminder.finalDate);
+    final daysLeftValue = isCompleted
+        ? "Completed"
+        : daysLeft == 0
+        ? "Due today"
+        : daysLeft < 0
+        ? "${-daysLeft} day${-daysLeft == 1 ? '' : 's'} overdue"
+        : "$daysLeft day${daysLeft == 1 ? '' : 's'}";
+
     return Scaffold(
       backgroundColor: R.colors.bgColor,
       body: Column(
@@ -203,14 +241,14 @@ class _ReminderDetailViewState extends State<ReminderDetailView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   simpleText(
-                    "Electricity Bill Reminder",
+                    "${reminder.title} Reminder",
                     style: R.textStyle.mediumInter().copyWith(
                       fontSize: 14,
                       color: R.colors.dimTextColor,
                     ),
                   ),
                   getVerSpace(25),
-                  _buildStatusCard(),
+                  _buildStatusCard(reminder, isCompleted),
                   getVerSpace(25),
                   simpleText(
                     "Reminder Details",
@@ -219,23 +257,25 @@ class _ReminderDetailViewState extends State<ReminderDetailView> {
                   getVerSpace(15),
                   _buildInfoCard(
                     label: "Reminder Name",
-                    value: "Electricity Bill",
+                    value: reminder.title,
                     iconPath: R.icons.alarmClockIcon,
                   ),
                   _buildInfoCard(
                     label: "Final Date",
-                    value: "24/04/2025",
+                    value: formattedDate,
                     iconPath: R.icons.calenderIcon,
                   ),
                   _buildInfoCard(
                     label: "Days Remaining",
-                    value: "3 days",
+                    value: daysLeftValue,
                     iconPath: R.icons.clockIcon,
-                    valueColor: R.colors.redColor,
+                    valueColor: isCompleted || daysLeft >= 0
+                        ? R.colors.textColor
+                        : R.colors.redColor,
                   ),
                   _buildInfoCard(
                     label: "Category",
-                    value: "Bills",
+                    value: reminder.category,
                     iconPath: R.icons.categoryIcon,
                   ),
                   getVerSpace(20),
@@ -271,7 +311,9 @@ class _ReminderDetailViewState extends State<ReminderDetailView> {
                         ),
                         getVerSpace(12),
                         simpleText(
-                          "This is the electricity bill of our model town house. Please pay it as early as possible to avoid any late payment charges.",
+                          reminder.description?.isNotEmpty == true
+                              ? reminder.description!
+                              : "No description provided.",
                           style: R.textStyle.mediumInter().copyWith(
                             fontSize: 13,
                             color: R.colors.textColor,
@@ -292,7 +334,11 @@ class _ReminderDetailViewState extends State<ReminderDetailView> {
                           ),
                           buttonText: "Edit Reminder",
                           onTap: () {
-                            // TODO: Navigate to edit reminder
+                            Navigator.pushNamed(
+                              context,
+                              Routes.addReminder,
+                              arguments: reminder,
+                            );
                           },
                         ),
                       ),
@@ -303,14 +349,12 @@ class _ReminderDetailViewState extends State<ReminderDetailView> {
                             fontSize: 15,
                             color: R.colors.whiteTextColor,
                           ),
-                          buttonText: _isCompleted
+                          buttonText: isCompleted
                               ? "Mark Pending"
                               : "Mark Complete",
-                          onTap: () {
-                            setState(() {
-                              _isCompleted = !_isCompleted;
-                            });
-                          },
+                          onTap: () => context
+                              .read<ReminderProvider>()
+                              .toggleReminder(reminder.id),
                         ),
                       ),
                     ],

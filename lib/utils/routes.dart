@@ -1,3 +1,4 @@
+import 'package:expenzo/models/reminder_model.dart';
 import 'package:expenzo/screens/main_app/app_view.dart';
 import 'package:expenzo/screens/main_app/settings/account_settings_view.dart';
 import 'package:expenzo/screens/main_app/expenses/add_expense_view.dart';
@@ -106,7 +107,9 @@ class AppRoutes {
       // Reminder screens
       Routes.reminders: (context) => const ReminderView(),
       Routes.reminderDetails: (context) => const ReminderDetailView(),
-      Routes.addReminder: (context) => const AddReminderView(),
+      Routes.addReminder: (context) => AddReminderView(
+        reminder: ModalRoute.of(context)?.settings.arguments as Reminder?,
+      ),
 
       // Settings screens
       Routes.settings: (context) => const SettingsView(),

@@ -47,6 +47,18 @@ class ReminderProvider extends ChangeNotifier {
     return overdueDays == 1 ? '1 day overdue' : '$overdueDays days overdue';
   }
 
+  /// Composes the stored description, prefixing the amount when present.
+  static String _composeDescription(double? amount, String? description) {
+    final trimmedDesc = description?.trim();
+    final amountPrefix = amount != null && amount > 0
+        ? 'Amount: \$${amount % 1 == 0 ? amount.toStringAsFixed(0) : amount.toStringAsFixed(2)}'
+        : null;
+    return [
+      if (amountPrefix != null) amountPrefix,
+      if (trimmedDesc != null && trimmedDesc.isNotEmpty) trimmedDesc,
+    ].join(' — ');
+  }
+
   /// Adds a new reminder to Hive and updates listeners.
   Future<void> addReminder({
     required String title,
@@ -61,14 +73,7 @@ class ReminderProvider extends ChangeNotifier {
         ? ReminderStatus.overdue
         : ReminderStatus.pending;
 
-    final trimmedDesc = description?.trim();
-    final amountPrefix = amount != null && amount > 0
-        ? 'Amount: \$${amount % 1 == 0 ? amount.toStringAsFixed(0) : amount.toStringAsFixed(2)}'
-        : null;
-    final combinedDescription = [
-      if (amountPrefix != null) amountPrefix,
-      if (trimmedDesc != null && trimmedDesc.isNotEmpty) trimmedDesc,
-    ].join(' — ');
+    final combinedDescription = _composeDescription(amount, description);
 
     final reminder = Reminder(
       id: id,
@@ -82,6 +87,38 @@ class ReminderProvider extends ChangeNotifier {
     );
 
     await _reminderService.addReminder(reminder);
+    loadReminders();
+  }
+
+  /// Updates an existing reminder's fields and recomputes status/days left.
+  Future<void> updateReminderDetails({
+    required String id,
+    required String title,
+    required DateTime finalDate,
+    required String category,
+    double? amount,
+    String? description,
+  }) async {
+    final existing = _reminderService.getReminder(id);
+    if (existing == null) return;
+
+    final daysLeft = calculateDaysLeft(finalDate);
+    final status = existing.isChecked
+        ? ReminderStatus.completed
+        : (daysLeft < 0 ? ReminderStatus.overdue : ReminderStatus.pending);
+
+    final combinedDescription = _composeDescription(amount, description);
+
+    await _reminderService.updateReminder(
+      existing.copyWith(
+        title: title.trim(),
+        finalDate: finalDate,
+        category: category,
+        description: combinedDescription.isEmpty ? null : combinedDescription,
+        status: status,
+        daysLeft: daysLeft,
+      ),
+    );
     loadReminders();
   }
 

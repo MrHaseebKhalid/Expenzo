@@ -1,5 +1,6 @@
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
+import "package:expenzo/models/reminder_model.dart";
 import "package:expenzo/provider/reminder_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
@@ -12,13 +13,20 @@ import "package:intl/intl.dart";
 import "package:provider/provider.dart";
 
 class AddReminderView extends StatefulWidget {
-  const AddReminderView({super.key});
+  final Reminder? reminder;
+
+  const AddReminderView({super.key, this.reminder});
 
   @override
   State<AddReminderView> createState() => _AddReminderViewState();
 }
 
 class _AddReminderViewState extends State<AddReminderView> {
+  static final RegExp _amountPrefixPattern = RegExp(
+    r'^Amount:\s*\$?([\d,]+(?:\.\d+)?)\s*(?:—\s*(.*))?$',
+    dotAll: true,
+  );
+
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _expenseNameController = TextEditingController();
   final TextEditingController _expenseAmountController =
@@ -27,6 +35,30 @@ class _AddReminderViewState extends State<AddReminderView> {
 
   String _category = "";
   DateTime _selectedDate = DateTime.now();
+
+  bool get _isEditing => widget.reminder != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final reminder = widget.reminder;
+    if (reminder == null) return;
+
+    _expenseNameController.text = reminder.title;
+    _selectedDate = reminder.finalDate;
+    _category = reminder.category;
+
+    final storedDescription = reminder.description ?? '';
+    final match = storedDescription.isEmpty
+        ? null
+        : _amountPrefixPattern.firstMatch(storedDescription);
+    if (match != null) {
+      _expenseAmountController.text = match.group(1) ?? '';
+      _descriptionController.text = match.group(2) ?? '';
+    } else {
+      _descriptionController.text = storedDescription;
+    }
+  }
 
   String get _formattedDate {
     final now = DateTime.now();
@@ -82,19 +114,33 @@ class _AddReminderViewState extends State<AddReminderView> {
       _expenseAmountController.text.trim().replaceAll("\$", ""),
     );
 
-    await context.read<ReminderProvider>().addReminder(
-      title: _expenseNameController.text.trim(),
-      finalDate: _selectedDate,
-      category: _category,
-      amount: amount,
-      description: _descriptionController.text.trim(),
-    );
+    final reminderProvider = context.read<ReminderProvider>();
+    if (_isEditing) {
+      await reminderProvider.updateReminderDetails(
+        id: widget.reminder!.id,
+        title: _expenseNameController.text.trim(),
+        finalDate: _selectedDate,
+        category: _category,
+        amount: amount,
+        description: _descriptionController.text.trim(),
+      );
+    } else {
+      await reminderProvider.addReminder(
+        title: _expenseNameController.text.trim(),
+        finalDate: _selectedDate,
+        category: _category,
+        amount: amount,
+        description: _descriptionController.text.trim(),
+      );
+    }
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          "Reminder \"${_expenseNameController.text.trim()}\" scheduled for $_formattedDate",
+          _isEditing
+              ? "Reminder \"${_expenseNameController.text.trim()}\" updated"
+              : "Reminder \"${_expenseNameController.text.trim()}\" scheduled for $_formattedDate",
         ),
         backgroundColor: R.colors.secondaryColor,
       ),
@@ -114,7 +160,10 @@ class _AddReminderViewState extends State<AddReminderView> {
               left: FetchPixels.getPixelWidth(20),
               bottom: FetchPixels.getPixelHeight(10),
             ),
-            child: MyAppBar1(titleText: "Add Reminder", titleFontSize: 19),
+            child: MyAppBar1(
+              titleText: _isEditing ? "Edit Reminder" : "Add Reminder",
+              titleFontSize: 19,
+            ),
           ),
           Expanded(
             child: SingleChildScrollView(
@@ -214,7 +263,10 @@ class _AddReminderViewState extends State<AddReminderView> {
                       },
                     ),
                     getVerSpace(40),
-                    MyButton(buttonText: "Add Reminder", onTap: _handleSubmit),
+                    MyButton(
+                      buttonText: _isEditing ? "Save Changes" : "Add Reminder",
+                      onTap: _handleSubmit,
+                    ),
                     getVerSpace(30),
                   ],
                 ),
