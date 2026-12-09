@@ -1,4 +1,3 @@
-
 class FieldValidator {
   // AuthProvider auth = Provider.of<AuthProvider>(Get.context!, listen: false);
   static String? validateEmail(String value) {
@@ -7,9 +6,9 @@ class FieldValidator {
       return "Email is required";
     }
     if (!RegExp(
-        r"[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)"
-        r"*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?")
-        .hasMatch(value.trim())) {
+      r"[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)"
+      r"*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
+    ).hasMatch(value.trim())) {
       return "Please enter a valid email address";
     }
     return null;
@@ -31,57 +30,71 @@ class FieldValidator {
   }
 
   static String? validateFirstName(String value) {
-    if (value.isEmpty) return "Username name is required";
+    if (value.isEmpty) return "First name is required";
 
     return null;
   }
 
   static String? validateDateOfBirth(String? value) {
-    if (value!.isEmpty) {
+    if (value == null || value.isEmpty) {
       return "DOB is Required";
     }
     return null;
   }
+
   static String? validateEmptyField(String? value) {
-    if (value!.isEmpty) {
+    if (value == null || value.isEmpty) {
       return "This Field is Required";
     }
     return null;
   }
 
   static String? validateStartDate(String? value) {
-    if (value!.isEmpty) {
+    if (value == null || value.isEmpty) {
       return "Please Select Start Date";
     }
     return null;
   }
+
   static String? validateStartTime(String? value) {
-    if (value!.isEmpty) {
-      return "Please ";
-    }
-    return null;
-  }
-  static String? validateEndTime(String? value) {
-    if (value!.isEmpty) {
+    if (value == null || value.isEmpty) {
       return "Please Select Start Time";
     }
     return null;
   }
-  static String? validateAmount(String? value) {
-    if (value!.isEmpty) {
-      return "Amount is Required";
+
+  static String? validateEndTime(String? value) {
+    if (value == null || value.isEmpty) {
+      return "Please Select End Time";
     }
     return null;
   }
+
+  static String? validateAmount(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return "Amount is Required";
+    }
+    final cleaned = value.trim().replaceAll(r"$", "").replaceAll(",", "");
+    final amount = double.tryParse(cleaned);
+    if (amount == null) {
+      return "Please enter a valid amount";
+    }
+    if (amount <= 0) {
+      return "Amount must be greater than 0";
+    }
+    return null;
+  }
+
   static String? validateEndDate(String? value) {
-    if (value!.isEmpty) {
+    if (value == null || value.isEmpty) {
       return "Please Select End Date";
     }
     return null;
   }
+
   static String? validateDescription(String? value) {
-    if (value!.isEmpty) {
-      return "Please Select Start Time";
+    if (value == null || value.trim().isEmpty) {
+      return "Description is Required";
     }
     return null;
   }
@@ -95,49 +108,52 @@ class FieldValidator {
     return null;
   }
 
-
   static String? validateFullName(String value) {
     if (value.isEmpty) {
       return 'Please enter your full name';
     }
 
     if (value.length <= 3) {
-      return 'Name must be grater than 3 characters';
+      return 'Name must be greater than 3 characters';
     }
 
-    if (!RegExp(r"^[A-Z a-z]{2,25}$").hasMatch(value)) {
+    if (!RegExp(r"^[A-Za-z ]{2,25}$").hasMatch(value)) {
       return 'Incorrect full name';
     }
 
     return null;
   }
 
-
   static String? validateUserName(String value) {
     if (value.isEmpty) return "User name is required";
     if (value.length <= 1) {
-      return "First name is too short";
+      return "User name is too short";
     }
 
     return null;
   }
+
   static String? validateHeight(String value) {
     if (value.isEmpty) return "Height is required";
     return null;
   }
+
   static String? validateWidth(String value) {
     if (value.isEmpty) return "Width is required";
     return null;
   }
+
   static String? validateWeight(String value) {
     if (value.isEmpty) return "Weight is required";
     return null;
   }
 
-
   static String? validatePinCode(String? value) {
-    if (value!.isEmpty) {
-      return "Incorrect PINCODE";
+    if (value == null || value.trim().isEmpty) {
+      return "PIN code is required";
+    }
+    if (!RegExp(r"^\d{4,10}$").hasMatch(value.trim())) {
+      return "Please enter a valid PIN code";
     }
     return null;
   }
