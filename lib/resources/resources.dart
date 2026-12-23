@@ -1,4 +1,3 @@
-import 'package:expenzo/resources/dummy_text.dart';
 import 'package:expenzo/resources/icons.dart';
 import 'package:expenzo/resources/strings.dart';
 import 'package:expenzo/resources/text_style.dart';
@@ -14,6 +13,5 @@ class R {
   static final AppIcons icons = AppIcons();
   static final AppStrings strings = AppStrings();
   static final AppTextStyle textStyle = AppTextStyle();
-  static final AppDummyData dummyData = AppDummyData();
   static final AppDecoration decoration = AppDecoration();
 }
