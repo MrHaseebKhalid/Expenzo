@@ -30,6 +30,11 @@ import 'package:flutter/foundation.dart';
 /// The fingerprints of uploaded records are kept in the account's settings
 /// box, so changes made while the app was closed or offline are uploaded on
 /// the next start.
+///
+/// If the backup can't be read at sign-in (no connection), uploads wait and
+/// the restore is retried on the next change and on every start until it
+/// succeeds. It then merges: records only in the backup are added, and the
+/// device's own records are uploaded, so nothing from either side is lost.
 class CloudSync {
   CloudSync({
     required CloudBackupRepository repository,
@@ -40,6 +45,7 @@ class CloudSync {
     required SettingsProvider settings,
     this.debounce = const Duration(seconds: 3),
     this.restoreTimeout = const Duration(seconds: 10),
+    this.restoreRetryEvery = const Duration(seconds: 15),
   }) : _repository = repository,
        _hive = hive,
        _expenses = expenses,
@@ -60,6 +66,9 @@ class CloudSync {
   /// How long sign-in may wait for a backup before carrying on without it.
   final Duration restoreTimeout;
 
+  /// Minimum gap between retries of a restore that failed.
+  final Duration restoreRetryEvery;
+
   static const String expensesCollection = 'expenses';
   static const String transactionsCollection = 'transactions';
   static const String budgetsCollection = 'budgets';
@@ -79,6 +88,9 @@ class CloudSync {
   static const String _settingsDocId = 'app';
   static const String _baselineKey = 'cloud_sync_baseline';
 
+  /// Set while a restore is owed, so it is retried after an app restart.
+  static const String _restorePendingKey = 'cloud_sync_restore_pending';
+
   String? _uid;
   Timer? _timer;
 
@@ -86,6 +98,7 @@ class CloudSync {
   /// then could overwrite the backup's settings with this device's defaults,
   /// so changes wait for the next start, which tries again.
   bool _uploadsPaused = false;
+  DateTime? _lastRestoreAttempt;
   Future<void> _lastUpload = Future.value();
 
   /// Fingerprints of what the cloud holds: collection → id → hash.
@@ -97,7 +110,8 @@ class CloudSync {
     _uid = uid;
     _uploadsPaused = false;
 
-    if (_localIsEmpty) {
+    final restoreOwed = _hive.settings.get(_restorePendingKey) == true;
+    if (_localIsEmpty || restoreOwed) {
       await _restore(uid);
     } else {
       _baseline = _readBaseline();
@@ -158,7 +172,16 @@ class CloudSync {
 
   Future<void> _upload() async {
     final uid = _uid;
-    if (uid == null || _uploadsPaused) return;
+    if (uid == null) return;
+    if (_uploadsPaused) {
+      // The backup hasn't been read yet; try again, at most so often.
+      final last = _lastRestoreAttempt;
+      if (last != null && DateTime.now().difference(last) < restoreRetryEvery) {
+        return;
+      }
+      await _restore(uid);
+      if (_uploadsPaused || _uid != uid) return;
+    }
     try {
       final current = localRecords();
       final changes = diff(_baseline, current);
@@ -177,33 +200,41 @@ class CloudSync {
     }
   }
 
+  /// Pulls in the backup of [uid]. Records the device already has are kept
+  /// (they're uploaded afterwards); everything else is added. On failure,
+  /// uploads pause and the restore is marked as owed.
   Future<void> _restore(String uid) async {
+    _lastRestoreAttempt = DateTime.now();
     try {
       final remote = await _repository.fetchAll(uid).timeout(restoreTimeout);
-      if (remote.values.every((docs) => docs.isEmpty)) return;
+      if (_uid != uid) return; // signed out meanwhile
 
-      for (final data
-          in remote[expensesCollection]?.values ??
-              const <Map<String, dynamic>>[]) {
-        await ExpenseService.instance.addExpense(Expense.fromJson(data));
+      final local = localRecords();
+      bool isNew(String collection, String id) =>
+          !(local[collection]?.containsKey(id) ?? false);
+      Iterable<MapEntry<String, Map<String, dynamic>>> incoming(
+        String collection,
+      ) => (remote[collection] ?? const <String, Map<String, dynamic>>{})
+          .entries
+          .where((entry) => isNew(collection, entry.key));
+
+      for (final entry in incoming(expensesCollection)) {
+        await ExpenseService.instance.addExpense(Expense.fromJson(entry.value));
       }
-      for (final data
-          in remote[transactionsCollection]?.values ??
-              const <Map<String, dynamic>>[]) {
+      for (final entry in incoming(transactionsCollection)) {
         await TransactionService.instance.addTransaction(
-          Transaction.fromJson(data),
+          Transaction.fromJson(entry.value),
         );
       }
-      for (final data
-          in remote[budgetsCollection]?.values ??
-              const <Map<String, dynamic>>[]) {
-        await BudgetService.instance.addBudget(Budget.fromJson(data));
+      for (final entry in incoming(budgetsCollection)) {
+        await BudgetService.instance.addBudget(Budget.fromJson(entry.value));
       }
-      for (final data
-          in remote[remindersCollection]?.values ??
-              const <Map<String, dynamic>>[]) {
-        await ReminderService.instance.addReminder(Reminder.fromJson(data));
+      for (final entry in incoming(remindersCollection)) {
+        await ReminderService.instance.addReminder(
+          Reminder.fromJson(entry.value),
+        );
       }
+      // The account's settings follow it to every device.
       final settings = remote[settingsCollection]?[_settingsDocId];
       if (settings != null) {
         await _settings.update((_) => AppSettings.fromMap(settings));
@@ -212,13 +243,18 @@ class CloudSync {
       _expenses.loadData();
       _budgets.loadBudgets();
       _reminders.loadReminders();
+      // The cloud holds exactly `remote`; the next diff uploads whatever
+      // this device has on top of it.
       _baseline = fingerprints(remote);
       await _hive.settings.put(_baselineKey, _baseline);
+      await _hive.settings.delete(_restorePendingKey);
+      _uploadsPaused = false;
       AppLogger.d('Cloud backup restored');
     } catch (error, stack) {
       AppLogger.e('Cloud backup restore skipped', error, stack);
       _baseline = {};
       _uploadsPaused = true;
+      await _hive.settings.put(_restorePendingKey, true);
     }
   }
 

@@ -29,7 +29,13 @@ class FirestoreBackupRepository implements CloudBackupRepository {
   Future<CloudRecords> fetchAll(String uid) async {
     final records = <String, Map<String, Map<String, dynamic>>>{};
     for (final name in collections) {
-      final snapshot = await _collection(uid, name).get();
+      // Read from the server only. A plain get() quietly falls back to the
+      // local cache when offline, which on a new phone is empty and would
+      // read as "this account has no backup".
+      final snapshot = await _collection(
+        uid,
+        name,
+      ).get(const GetOptions(source: Source.server));
       records[name] = {for (final doc in snapshot.docs) doc.id: doc.data()};
     }
     return records;
