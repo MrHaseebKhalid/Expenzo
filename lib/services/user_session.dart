@@ -71,5 +71,8 @@ class UserSession {
     _settings.load();
     // Restores a backup when this device has no data for the account yet.
     await _cloudSync?.attach(user.uid);
+    // After the restore, so a new phone in a new month also starts with
+    // last month's budget.
+    await _budgets.carryOverToCurrentMonth();
   }
 }

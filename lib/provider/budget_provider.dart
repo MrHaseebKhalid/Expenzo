@@ -75,6 +75,25 @@ class BudgetProvider extends ChangeNotifier {
     return 0.0;
   }
 
+  /// Budgets repeat: when the current month has none yet, copies the most
+  /// recent earlier month's, so a new month starts with the same plan
+  /// instead of "No budget set". The copy is saved like any budget, so it
+  /// can be edited and is backed up. [now] is for tests.
+  Future<void> carryOverToCurrentMonth({DateTime? now}) async {
+    final key = monthKeyFor(now ?? DateTime.now());
+    if (getBudgetForMonth(key) != null) return;
+    // Keys are YYYY-MM, so string order is date order.
+    final earlier = _budgets.where((b) => b.month.compareTo(key) < 0).toList()
+      ..sort((a, b) => b.month.compareTo(a.month));
+    if (earlier.isEmpty) return;
+    final latest = earlier.first;
+    await saveBudget(
+      monthKey: key,
+      totalBudget: latest.totalBudget,
+      categories: latest.categories,
+    );
+  }
+
   /// Creates or updates a monthly budget with category allocations.
   Future<void> saveBudget({
     required String monthKey,

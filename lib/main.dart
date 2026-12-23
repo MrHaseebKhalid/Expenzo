@@ -70,6 +70,10 @@ Future<void> runExpenzo({bool allowFirebase = true}) async {
     cloudSync: cloudSync,
   );
 
+  // An app left open across midnight on the 1st starts the new month's
+  // budget when it comes back to the foreground. Kept for the app's life.
+  AppLifecycleListener(onResume: budgetProvider.carryOverToCurrentMonth);
+
   ReminderNotifications(
     notifications: notifications,
     reminders: reminderProvider,
