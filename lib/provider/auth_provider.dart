@@ -156,6 +156,23 @@ class AuthProvider with ChangeNotifier {
     await _applyUser(await _authRepository.reload());
   });
 
+  /// Quietly re-checks whether the email has been verified, for polling.
+  ///
+  /// Unlike [reloadUser] it leaves [isLoading] and [errorMessage] alone, so
+  /// a background check never flickers a spinner or shows an error; a failed
+  /// check (for example, offline) just reports "not yet".
+  Future<bool> refreshEmailVerified() async {
+    if (_user == null) return false;
+    try {
+      final fresh = await _authRepository.reload();
+      if (fresh?.emailVerified ?? false) await _applyUser(fresh);
+      return fresh?.emailVerified ?? false;
+    } catch (e) {
+      AppLogger.w('Verification check failed: $e');
+      return false;
+    }
+  }
+
   Future<void> updateDisplayName(String displayName) => _run(() async {
     await _authRepository.updateDisplayName(displayName);
     await _applyUser(_authRepository.currentUser);
