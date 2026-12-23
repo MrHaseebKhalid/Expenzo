@@ -2,6 +2,7 @@ import 'package:expenzo/models/reminder_model.dart';
 import 'package:expenzo/models/transaction_model.dart';
 import 'package:expenzo/screens/main_app/app_view.dart';
 import 'package:expenzo/screens/main_app/settings/account_settings_view.dart';
+import 'package:expenzo/screens/main_app/settings/change_password_view.dart';
 import 'package:expenzo/screens/main_app/expenses/add_expense_view.dart';
 import 'package:expenzo/screens/main_app/reminders/add_reminder_view.dart';
 import 'package:expenzo/screens/main_app/profile/edit_profile_view.dart';
@@ -69,6 +70,7 @@ class Routes {
   static const String settings = '/settings';
   static const String accountSettings = '/account-settings';
   static const String editProfile = '/edit-profile';
+  static const String changePassword = '/change-password';
   static const String personalInfo = '/personal-info';
   static const String accountDetails = '/account-details';
   static const String notifications = '/notifications';
@@ -119,6 +121,7 @@ class AppRoutes {
       Routes.settings: (context) => const SettingsView(),
       Routes.accountSettings: (context) => const AccountSettingsView(),
       Routes.editProfile: (context) => const EditProfileView(),
+      Routes.changePassword: (context) => const ChangePasswordView(),
       Routes.personalInfo: (context) => const PersonalInfoView(),
       Routes.accountDetails: (context) => const AccountDetailsView(),
       Routes.notifications: (context) => const NotificationsView(),
