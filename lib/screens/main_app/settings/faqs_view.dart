@@ -14,31 +14,38 @@ class FAQsView extends StatefulWidget {
 
 class _FAQsViewState extends State<FAQsView> {
   final Set<int> _expandedIndices = <int>{};
-  final List<FAQItem> _faqs = [
+  // Answers describe where things live in this version of the app; keep
+  // them in sync when screens move.
+  static const List<FAQItem> _faqs = [
     FAQItem(
-      question: "what is Expenzo?",
+      question: "What is Expenzo?",
       answer:
-          "Expenzo is a personal finance management application that helps you track your expenses, set budgets, and manage your financial goals efficiently.",
+          "Expenzo is a personal expense tracker. It helps you record what you spend, set monthly budgets and see where your money goes.",
     ),
     FAQItem(
-      question: "How to use the Expenzo?",
+      question: "How do I add an expense?",
       answer:
-          "Simply sign up, add your expenses by category, set monthly budgets, and track your spending through the dashboard. You can also view analytics to understand your spending patterns.",
+          "Tap the + button at the bottom of the app, then Add Expense. Enter the amount, category, payment method and date, and save. You can edit or delete it later from its transaction details.",
     ),
     FAQItem(
-      question: "How to change the password of account?",
+      question: "How do budgets work?",
       answer:
-          "Go to Settings > Account Security > Change Password. Enter your current password and create a new one to secure your account.",
+          "Set a total monthly budget and, optionally, a budget per category from + > Set Budget. The dashboard and analytics then show how much of each budget you have used this month.",
     ),
     FAQItem(
-      question: "How to export the data from Expenzo?",
+      question: "How do I change my password?",
       answer:
-          "Navigate to Profile > Export Data, select the date range and data type you want to export, and choose your preferred format (CSV or PDF).",
+          "Go to Profile > Settings > Account settings > Change Password. Enter your current password, then the new one twice.",
     ),
     FAQItem(
-      question: "What I can manage in the Expenzo?",
+      question: "Can I change the currency or date format?",
       answer:
-          "You can manage expenses, budgets, categories, reminders, transactions, and view detailed analytics. The app helps you stay on top of your financial health.",
+          "Yes. Go to Profile > Settings and pick a currency and date format. Every amount and date in the app updates right away.",
+    ),
+    FAQItem(
+      question: "Is my data shared between accounts?",
+      answer:
+          "No. Each account keeps its own expenses, budgets, reminders and settings, even when several accounts sign in on the same phone.",
     ),
   ];
 
@@ -175,5 +182,5 @@ class FAQItem {
   final String question;
   final String answer;
 
-  FAQItem({required this.question, required this.answer});
+  const FAQItem({required this.question, required this.answer});
 }
