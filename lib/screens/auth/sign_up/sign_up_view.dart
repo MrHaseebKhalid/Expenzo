@@ -281,34 +281,7 @@ class _SignUpViewState extends State<SignUpView> {
                     },
                   ),
 
-                  getVerSpace(50),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Expanded(child: Divider(color: R.colors.iconColor)),
-                      getHorSpace(10),
-                      simpleText(
-                        "Or With",
-                        style: R.textStyle.mediumInter().copyWith(fontSize: 12),
-                      ),
-                      getHorSpace(10),
-                      Expanded(child: Divider(color: R.colors.iconColor)),
-                    ],
-                  ),
-
                   getVerSpace(30),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    spacing: 30,
-                    children: [
-                      getSignOptions(R.icons.googleIcon),
-                      getSignOptions(R.icons.facebookIcon),
-                      getSignOptions(R.icons.twitterIcon),
-                    ],
-                  ),
-                  getVerSpace(25),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.center,

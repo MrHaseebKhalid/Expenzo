@@ -1,9 +1,6 @@
 class AppIcons {
   final String eyeIcon = "assets/icons/eye_icon.svg";
   final String eyeOffIcon = "assets/icons/eye_off_icon.svg";
-  final String facebookIcon = "assets/icons/facebook_icon.svg";
-  final String googleIcon = "assets/icons/google_icon.svg";
-  final String twitterIcon = "assets/icons/twitter_icon.svg";
   final String mailIcon = "assets/icons/mail_icon.svg";
   final String passwordIcon = "assets/icons/password_icon.svg";
   final String backArrowIcon = "assets/icons/back_arrow_icon.svg";
