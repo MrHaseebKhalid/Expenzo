@@ -98,10 +98,17 @@ class _ExpenseDetailsViewState extends State<ExpenseDetailsView> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    simpleText(
-                      "Against $name budget",
-                      style: R.textStyle.semiBoldInter().copyWith(fontSize: 16),
+                    Expanded(
+                      child: simpleText(
+                        "Against $name budget",
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: R.textStyle.semiBoldInter().copyWith(
+                          fontSize: 16,
+                        ),
+                      ),
                     ),
+                    getHorSpace(8),
                     _PeriodButton(label: _period, onTap: _pickPeriod),
                   ],
                 ),

@@ -11,6 +11,7 @@ import "package:expenzo/resources/resources.dart";
 import "package:expenzo/widgets/my_container.dart";
 import "package:expenzo/widgets/selection_bottom_sheet.dart";
 import "package:fl_chart/fl_chart.dart";
+import "package:expenzo/widgets/two_column_rows.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/svg.dart";
 import "package:intl/intl.dart";
@@ -524,7 +525,8 @@ FlTitlesData _axisTitles({
       sideTitles: SideTitles(
         showTitles: true,
         interval: maxY / 4,
-        reservedSize: 44,
+        // Axis labels grow with the font size, so reserve room to match.
+        reservedSize: math.max(44, 36 * FetchPixels.getTextScale() + 8),
         getTitlesWidget: (value, meta) => Padding(
           padding: EdgeInsets.only(right: FetchPixels.getPixelWidth(6)),
           child: simpleText(_axisLabel(settings, value), style: labelStyle),
@@ -535,6 +537,9 @@ FlTitlesData _axisTitles({
       sideTitles: SideTitles(
         showTitles: true,
         interval: 1,
+        reservedSize:
+            FetchPixels.getPixelHeight(8) +
+            10 * 1.4 * FetchPixels.getTextScale(),
         getTitlesWidget: (value, meta) {
           final index = value.toInt();
           if (index < 0 || index >= count || value != index.toDouble()) {
@@ -626,15 +631,9 @@ class _InsightsGrid extends StatelessWidget {
       ),
     ];
 
-    return GridView.count(
-      shrinkWrap: true,
+    return Padding(
       padding: EdgeInsets.symmetric(horizontal: FetchPixels.getPixelWidth(5)),
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: 2,
-      mainAxisSpacing: FetchPixels.getPixelHeight(12),
-      crossAxisSpacing: FetchPixels.getPixelWidth(12),
-      childAspectRatio: 1.45,
-      children: cards,
+      child: TwoColumnRows(spacing: 12, runSpacing: 12, children: cards),
     );
   }
 }

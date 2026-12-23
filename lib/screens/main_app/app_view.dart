@@ -106,6 +106,9 @@ class _AppViewState extends State<AppView> {
         children: [
           Positioned.fill(
             child: SingleChildScrollView(
+              // Room below the last item so it can scroll clear of the
+              // docked add button instead of ending underneath it.
+              padding: EdgeInsets.only(bottom: FetchPixels.getPixelHeight(56)),
               child: Center(
                 child: Padding(
                   padding: EdgeInsets.symmetric(
