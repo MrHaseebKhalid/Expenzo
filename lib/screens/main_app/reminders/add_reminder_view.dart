@@ -1,9 +1,12 @@
+import "dart:async";
+
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/models/reminder_model.dart";
 import "package:expenzo/provider/reminder_provider.dart";
 import "package:expenzo/provider/settings_provider.dart";
 import "package:expenzo/resources/resources.dart";
+import "package:expenzo/services/notification_service.dart";
 import "package:expenzo/utils/validator.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_button.dart";
@@ -128,6 +131,11 @@ class _AddReminderViewState extends State<AddReminderView> {
     }
 
     if (!mounted) return;
+    // Ask for notification permission the first time it is actually needed.
+    // The answer doesn't block saving: the reminder still shows in the app.
+    if (context.read<SettingsProvider>().settings.notificationsEnabled) {
+      unawaited(context.read<NotificationService>().requestPermission());
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
