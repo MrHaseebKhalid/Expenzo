@@ -5,6 +5,7 @@ import "package:expenzo/models/transaction_model.dart";
 import "package:expenzo/provider/expense_provider.dart";
 import "package:expenzo/provider/settings_provider.dart";
 import "package:expenzo/resources/resources.dart";
+import "package:expenzo/services/budget_alerts.dart";
 import "package:expenzo/utils/validator.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_button.dart";
@@ -148,26 +149,30 @@ class _AddExpenseViewState extends State<AddExpenseView> {
     final title = _expenseNameController.text.trim();
     final category = ExpenseProvider.categoryFromName(_category);
 
-    if (_isEditing) {
-      await expenses.updateExpense(
-        id: widget.transaction!.id,
-        title: title,
-        category: category,
-        amount: amount,
-        date: _selectedDate,
-        paymentMethod: _paymentMethod,
-        description: _descriptionController.text,
-      );
-    } else {
-      await expenses.addExpense(
-        title: title,
-        category: category,
-        amount: amount,
-        date: _selectedDate,
-        paymentMethod: _paymentMethod,
-        description: _descriptionController.text,
-      );
-    }
+    // Saving goes through the budget alert check, which notifies the user if
+    // this expense pushes a monthly budget past their alert threshold.
+    await context.read<BudgetAlertService>().guard(_selectedDate, () async {
+      if (_isEditing) {
+        await expenses.updateExpense(
+          id: widget.transaction!.id,
+          title: title,
+          category: category,
+          amount: amount,
+          date: _selectedDate,
+          paymentMethod: _paymentMethod,
+          description: _descriptionController.text,
+        );
+      } else {
+        await expenses.addExpense(
+          title: title,
+          category: category,
+          amount: amount,
+          date: _selectedDate,
+          paymentMethod: _paymentMethod,
+          description: _descriptionController.text,
+        );
+      }
+    });
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
