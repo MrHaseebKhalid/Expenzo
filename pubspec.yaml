@@ -37,37 +37,23 @@ dependencies:
   provider: ^6.1.5+1
   flutter_svg: ^2.2.3
   pinput: ^6.0.1
-  curved_navigation_bar: ^1.0.6
   fl_chart: ^0.70.2
-  syncfusion_flutter_charts: ^28.1.33
   dotted_border: ^3.1.0
-  
+
   # Firebase
   firebase_core: ^3.0.0
   firebase_auth: ^5.0.0
   cloud_firestore: ^5.0.0
-  firebase_storage: ^12.0.0
   firebase_analytics: ^11.0.0
   firebase_crashlytics: ^4.0.0
-  
+
   # Local Storage
   hive: ^2.2.3
   hive_flutter: ^1.1.0
-  flutter_secure_storage: ^9.0.0
-  
-  # Authentication & Security
-  local_auth: ^2.1.6
-  
-  # Notifications
-  flutter_local_notifications: ^17.0.0
-  
+
   # Utilities
-  share_plus: ^7.2.1
-  path_provider: ^2.1.1
   crypto: ^3.0.6
   intl: ^0.18.1
-  csv: ^5.1.1
-  pdf: ^3.10.7
 
 dev_dependencies:
   flutter_test:
