@@ -3,14 +3,15 @@ import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/models/expense_model.dart";
 import "package:expenzo/provider/budget_provider.dart";
+import "package:expenzo/models/transaction_model.dart";
 import "package:expenzo/provider/expense_provider.dart";
+import "package:expenzo/provider/settings_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_container.dart";
 import "package:expenzo/widgets/selection_bottom_sheet.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/svg.dart";
-import "package:intl/intl.dart";
 import "package:provider/provider.dart";
 
 class DashboardView extends StatefulWidget {
@@ -35,91 +36,98 @@ class _DashboardViewState extends State<DashboardView> {
     }
   }
 
-  Widget _buildTransactionItem(
-    String title,
-    String category,
-    String amount,
-    String date,
-    Color color,
-  ) {
-    return MyContainer(
-      padding: EdgeInsets.symmetric(
-        horizontal: FetchPixels.getPixelWidth(15),
-        vertical: FetchPixels.getPixelHeight(15),
+  /// One recent-transaction row; tapping opens its details.
+  Widget _buildTransactionItem(Transaction tx) {
+    final color = ExpenseProvider.colorForCategory(
+      ExpenseProvider.categoryFromName(tx.category),
+    );
+    final title = tx.title;
+    final category = tx.category;
+    return GestureDetector(
+      onTap: () => Constant.navigateToRoute(
+        context,
+        Routes.transactionDetails,
+        arguments: tx,
       ),
-      margin: EdgeInsets.only(bottom: FetchPixels.getPixelHeight(12)),
-      child: Row(
-        children: [
-          Container(
-            width: FetchPixels.getPixelWidth(45),
-            height: FetchPixels.getPixelHeight(45),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: Constant.getOpacityValues(15)),
-              borderRadius: BorderRadius.circular(
-                FetchPixels.getPixelWidth(12),
+      child: MyContainer(
+        padding: EdgeInsets.symmetric(
+          horizontal: FetchPixels.getPixelWidth(15),
+          vertical: FetchPixels.getPixelHeight(15),
+        ),
+        margin: EdgeInsets.only(bottom: FetchPixels.getPixelHeight(12)),
+        child: Row(
+          children: [
+            Container(
+              width: FetchPixels.getPixelWidth(45),
+              height: FetchPixels.getPixelHeight(45),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: Constant.getOpacityValues(15)),
+                borderRadius: BorderRadius.circular(
+                  FetchPixels.getPixelWidth(12),
+                ),
               ),
-            ),
-            child: Center(
-              child: simpleText(
-                category[0],
-                style: R.textStyle.boldInter().copyWith(
-                  fontSize: 18,
-                  color: color,
+              child: Center(
+                child: simpleText(
+                  title.isEmpty ? "?" : title[0].toUpperCase(),
+                  style: R.textStyle.boldInter().copyWith(
+                    fontSize: 18,
+                    color: color,
+                  ),
                 ),
               ),
             ),
-          ),
-          getHorSpace(12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            getHorSpace(12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  simpleText(
+                    title,
+                    style: R.textStyle.semiBoldInter().copyWith(fontSize: 14),
+                  ),
+                  getVerSpace(4),
+                  simpleText(
+                    category,
+                    style: R.textStyle.mediumInter().copyWith(
+                      fontSize: 12,
+                      color: R.colors.dimTextColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 simpleText(
-                  title,
-                  style: R.textStyle.semiBoldInter().copyWith(fontSize: 14),
+                  context.money(tx.amount),
+                  style: R.textStyle.semiBoldInter().copyWith(
+                    fontSize: 14,
+                    color: R.colors.redColor,
+                  ),
                 ),
                 getVerSpace(4),
                 simpleText(
-                  category,
+                  context.date(tx.date),
                   style: R.textStyle.mediumInter().copyWith(
-                    fontSize: 12,
+                    fontSize: 11,
                     color: R.colors.dimTextColor,
                   ),
                 ),
               ],
             ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              simpleText(
-                amount,
-                style: R.textStyle.semiBoldInter().copyWith(
-                  fontSize: 14,
-                  color: R.colors.redColor,
-                ),
+            getHorSpace(8),
+            SvgPicture.asset(
+              R.icons.forwardArrowIcon,
+              width: FetchPixels.getPixelWidth(14),
+              height: FetchPixels.getPixelHeight(14),
+              colorFilter: ColorFilter.mode(
+                R.colors.dimTextColor,
+                BlendMode.srcIn,
               ),
-              getVerSpace(4),
-              simpleText(
-                date,
-                style: R.textStyle.mediumInter().copyWith(
-                  fontSize: 11,
-                  color: R.colors.dimTextColor,
-                ),
-              ),
-            ],
-          ),
-          getHorSpace(8),
-          SvgPicture.asset(
-            R.icons.forwardArrowIcon,
-            width: FetchPixels.getPixelWidth(14),
-            height: FetchPixels.getPixelHeight(14),
-            colorFilter: ColorFilter.mode(
-              R.colors.dimTextColor,
-              BlendMode.srcIn,
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -134,7 +142,9 @@ class _DashboardViewState extends State<DashboardView> {
     final budgetProvider = context.watch<BudgetProvider>();
 
     final totalBudget = budgetProvider.totalBudgetForPeriod(_selectedPeriod);
-    final totalExpenses = expenseProvider.totalExpensesForPeriod(_selectedPeriod);
+    final totalExpenses = expenseProvider.totalExpensesForPeriod(
+      _selectedPeriod,
+    );
     final budgetRatio = totalBudget > 0
         ? (totalExpenses / totalBudget).clamp(0.0, 1.0)
         : 0.0;
@@ -458,50 +468,57 @@ class _DashboardViewState extends State<DashboardView> {
                     padding: EdgeInsets.only(
                       right: FetchPixels.getPixelWidth(15),
                     ),
-                    child: MyContainer(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: FetchPixels.getPixelWidth(15),
-                        vertical: FetchPixels.getPixelHeight(15),
+                    child: GestureDetector(
+                      onTap: () => Constant.navigateToRoute(
+                        context,
+                        Routes.expenseDetails,
+                        arguments: category,
                       ),
-                      margin: EdgeInsets.zero,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              SizedBox(
-                                width: FetchPixels.getPixelWidth(80),
-                                height: FetchPixels.getPixelHeight(80),
-                                child: CircularProgressIndicator(
-                                  value: progress,
-                                  strokeWidth: 8,
-                                  strokeCap: StrokeCap.round,
-                                  backgroundColor: R.colors.lightGreyColor,
+                      child: MyContainer(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: FetchPixels.getPixelWidth(15),
+                          vertical: FetchPixels.getPixelHeight(15),
+                        ),
+                        margin: EdgeInsets.zero,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                SizedBox(
+                                  width: FetchPixels.getPixelWidth(80),
+                                  height: FetchPixels.getPixelHeight(80),
+                                  child: CircularProgressIndicator(
+                                    value: progress,
+                                    strokeWidth: 8,
+                                    strokeCap: StrokeCap.round,
+                                    backgroundColor: R.colors.lightGreyColor,
 
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    color,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      color,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              simpleText(
-                                "${(progress * 100).round()}%",
-                                style: R.textStyle.boldInter().copyWith(
-                                  fontSize: 14,
-                                  color: R.colors.textColor,
+                                simpleText(
+                                  "${(progress * 100).round()}%",
+                                  style: R.textStyle.boldInter().copyWith(
+                                    fontSize: 14,
+                                    color: R.colors.textColor,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          getVerSpace(10),
-                          simpleText(
-                            category.displayName,
-                            style: R.textStyle.mediumInter().copyWith(
-                              fontSize: 14,
-                              color: color,
+                              ],
                             ),
-                          ),
-                        ],
+                            getVerSpace(10),
+                            simpleText(
+                              category.displayName,
+                              style: R.textStyle.mediumInter().copyWith(
+                                fontSize: 14,
+                                color: color,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   );
@@ -572,18 +589,7 @@ class _DashboardViewState extends State<DashboardView> {
                 ),
               )
             else
-              ...recentTransactions.map((tx) {
-                final categoryEnum = ExpenseProvider.categoryFromName(
-                  tx.category,
-                );
-                return _buildTransactionItem(
-                  tx.title,
-                  tx.category,
-                  ExpenseProvider.formatCurrency(tx.amount),
-                  DateFormat("dd/MM/yy").format(tx.date),
-                  ExpenseProvider.colorForCategory(categoryEnum),
-                );
-              }),
+              ...recentTransactions.map(_buildTransactionItem),
             getVerSpace(60),
           ],
         ),
