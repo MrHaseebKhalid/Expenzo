@@ -40,11 +40,17 @@ List<String> fieldValues() => [
 ];
 
 /// Scrolls [finder] into view, taps it and lets the result render.
+///
+/// Waits until the widget can actually receive the tap: while a page
+/// transition runs, the outgoing screen can still be the one under the
+/// pointer, and a tap there lands on its button instead.
 Future<void> tapOn(WidgetTester tester, Finder finder) async {
   await waitFor(tester, finder);
   await tester.ensureVisible(finder.last);
+  final target = finder.hitTestable();
+  await waitFor(tester, target);
   await tester.pump(const Duration(milliseconds: 300));
-  await tester.tap(finder.last);
+  await tester.tap(target.last);
   await tester.pump(const Duration(milliseconds: 600));
 }
 
