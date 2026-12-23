@@ -2,6 +2,7 @@ import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/models/reminder_model.dart";
 import "package:expenzo/provider/reminder_provider.dart";
+import "package:expenzo/provider/settings_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/utils/validator.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
@@ -10,7 +11,6 @@ import "package:expenzo/widgets/my_text_field.dart";
 import "package:expenzo/widgets/selection_bottom_sheet.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/flutter_svg.dart";
-import "package:intl/intl.dart";
 import "package:provider/provider.dart";
 
 class AddReminderView extends StatefulWidget {
@@ -59,7 +59,9 @@ class _AddReminderViewState extends State<AddReminderView> {
         _selectedDate.year == now.year &&
         _selectedDate.month == now.month &&
         _selectedDate.day == now.day;
-    final formatted = DateFormat("dd/MM/yyyy").format(_selectedDate);
+    final formatted = context.read<SettingsProvider>().formatDate(
+      _selectedDate,
+    );
     return isToday ? "Today ($formatted)" : formatted;
   }
 

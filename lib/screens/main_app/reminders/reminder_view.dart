@@ -4,13 +4,13 @@ import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/models/reminder_model.dart";
 import "package:expenzo/provider/reminder_provider.dart";
+import "package:expenzo/provider/settings_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_container.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/svg.dart";
-import "package:intl/intl.dart";
 import "package:provider/provider.dart";
 
 class ReminderView extends StatefulWidget {
@@ -68,7 +68,7 @@ class _ReminderViewState extends State<ReminderView> {
         break;
     }
 
-    final formattedDate = DateFormat("dd/MM/yyyy").format(reminder.finalDate);
+    final formattedDate = context.date(reminder.finalDate);
     final dueLabel = ReminderProvider.daysLeftLabel(reminder);
     final dueColor = liveStatus == ReminderStatus.completed
         ? R.colors.secondaryColor

@@ -226,7 +226,7 @@ class _DashboardViewState extends State<DashboardView> {
                     ),
                     getVerSpace(10),
                     simpleText(
-                      ExpenseProvider.formatCurrency(totalBudget),
+                      context.money(totalBudget),
                       style: R.textStyle.boldInter().copyWith(
                         fontSize: 22,
                         color: R.colors.secondaryColor,
@@ -253,7 +253,7 @@ class _DashboardViewState extends State<DashboardView> {
                   ),
                   getVerSpace(10),
                   simpleText(
-                    ExpenseProvider.formatCurrency(totalExpenses),
+                    context.money(totalExpenses),
                     style: R.textStyle.boldInter().copyWith(
                       fontSize: 22,
                       color: R.colors.redColor,

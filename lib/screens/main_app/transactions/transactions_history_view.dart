@@ -3,6 +3,7 @@ import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/models/transaction_model.dart";
 import "package:expenzo/provider/expense_provider.dart";
+import "package:expenzo/provider/settings_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
@@ -10,7 +11,6 @@ import "package:expenzo/widgets/my_container.dart";
 import "package:expenzo/widgets/selection_bottom_sheet.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/svg.dart";
-import "package:intl/intl.dart";
 import "package:provider/provider.dart";
 
 class TransactionsHistoryView extends StatefulWidget {
@@ -117,7 +117,7 @@ class _TransactionsHistoryViewState extends State<TransactionsHistoryView> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 simpleText(
-                  ExpenseProvider.formatCurrency(transaction.amount),
+                  context.money(transaction.amount),
                   style: R.textStyle.semiBoldInter().copyWith(
                     fontSize: 14,
                     color: R.colors.redColor,
@@ -125,7 +125,7 @@ class _TransactionsHistoryViewState extends State<TransactionsHistoryView> {
                 ),
                 getVerSpace(4),
                 simpleText(
-                  DateFormat("dd/MM/yy").format(transaction.date),
+                  context.date(transaction.date),
                   style: R.textStyle.mediumInter().copyWith(
                     fontSize: 11,
                     color: R.colors.dimTextColor,
