@@ -2,15 +2,18 @@ import "package:expenzo/base/constant.dart";
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/provider/auth_provider.dart";
+import "package:expenzo/provider/settings_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_container.dart";
-import "package:expenzo/widgets/selection_bottom_sheet.dart";
+import "package:expenzo/widgets/confirm_dialog.dart";
+import "package:expenzo/widgets/preference_pickers.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/svg.dart";
 import "package:provider/provider.dart";
 
+/// App preferences (currency, date format), account settings and logout.
 class SettingsView extends StatefulWidget {
   const SettingsView({super.key});
 
@@ -19,84 +22,24 @@ class SettingsView extends StatefulWidget {
 }
 
 class _SettingsViewState extends State<SettingsView> {
-  String _selectedTheme = "Light";
-  String _selectedCurrency = "\$USD";
-  String _selectedDateFormat = "DD/MM/YYYY";
-
-  Future<void> _pickPreference({
-    required String title,
-    required List<SelectionOption<String>> options,
-    required String currentValue,
-    required ValueChanged<String> onSelected,
-  }) async {
-    final picked = await showSelectionBottomSheet<String>(
-      context: context,
-      title: title,
-      options: options,
-      selectedValue: currentValue,
-    );
-    if (picked != null && mounted) {
-      setState(() => onSelected(picked));
-    }
-  }
-
   Future<void> _confirmLogout() async {
-    final shouldLogout = await showDialog<bool>(
+    final shouldLogout = await showConfirmDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: R.colors.whiteColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(FetchPixels.getPixelWidth(16)),
-        ),
-        title: simpleText(
-          "Logout",
-          style: R.textStyle.boldInter().copyWith(
-            fontSize: 17,
-            color: R.colors.textColor,
-          ),
-        ),
-        content: simpleText(
-          "Are you sure you want to sign out of your account?",
-          style: R.textStyle.regularInter().copyWith(
-            fontSize: 14,
-            color: R.colors.dimTextColor,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: simpleText(
-              "Cancel",
-              style: R.textStyle.mediumInter().copyWith(
-                fontSize: 14,
-                color: R.colors.dimTextColor,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: simpleText(
-              "Logout",
-              style: R.textStyle.semiBoldInter().copyWith(
-                fontSize: 14,
-                color: R.colors.redColor,
-              ),
-            ),
-          ),
-        ],
-      ),
+      title: "Logout",
+      message: "Are you sure you want to sign out of your account?",
+      confirmLabel: "Logout",
+      destructive: true,
     );
 
-    if (shouldLogout != true || !mounted) return;
+    if (!shouldLogout || !mounted) return;
 
     final authProvider = context.read<AuthProvider>();
     try {
       await authProvider.signOut();
       if (mounted) {
-        Navigator.of(context).pushNamedAndRemoveUntil(
-          Routes.opener,
-          (route) => false,
-        );
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil(Routes.opener, (route) => false);
       }
     } catch (_) {
       if (mounted) {
@@ -178,6 +121,8 @@ class _SettingsViewState extends State<SettingsView> {
 
   @override
   Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+
     return Scaffold(
       backgroundColor: R.colors.bgColor,
       body: Column(
@@ -200,96 +145,18 @@ class _SettingsViewState extends State<SettingsView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildSettingTile(
-                    svgIconPath: R.icons.colorPaletteIcon,
-                    title: "Theme",
-                    value: _selectedTheme,
-                    showChevron: true,
-                    onTap: () => _pickPreference(
-                      title: "Select Theme",
-                      currentValue: _selectedTheme,
-                      options: const [
-                        SelectionOption(
-                          value: "Light",
-                          label: "Light",
-                          icon: Icons.light_mode_outlined,
-                        ),
-                        SelectionOption(
-                          value: "Dark",
-                          label: "Dark",
-                          icon: Icons.dark_mode_outlined,
-                        ),
-                        SelectionOption(
-                          value: "System",
-                          label: "System Default",
-                          icon: Icons.settings_brightness_outlined,
-                        ),
-                      ],
-                      onSelected: (value) => _selectedTheme = value,
-                    ),
-                  ),
-                  _buildSettingTile(
                     svgIconPath: R.icons.currencyChangeIcon,
                     title: "Currency",
-                    value: _selectedCurrency,
+                    value: settings.currency.label,
                     showChevron: true,
-                    onTap: () => _pickPreference(
-                      title: "Select Currency",
-                      currentValue: _selectedCurrency,
-                      options: const [
-                        SelectionOption(
-                          value: "\$USD",
-                          label: "US Dollar (\$USD)",
-                          icon: Icons.attach_money,
-                        ),
-                        SelectionOption(
-                          value: "€EUR",
-                          label: "Euro (€EUR)",
-                          icon: Icons.euro,
-                        ),
-                        SelectionOption(
-                          value: "£GBP",
-                          label: "British Pound (£GBP)",
-                          icon: Icons.currency_pound,
-                        ),
-                        SelectionOption(
-                          value: "PKR",
-                          label: "Pakistani Rupee (PKR)",
-                          icon: Icons.payments_outlined,
-                        ),
-                      ],
-                      onSelected: (value) => _selectedCurrency = value,
-                    ),
+                    onTap: () => pickCurrency(context),
                   ),
                   _buildSettingTile(
-                    svgIconPath: R.icons.clockIcon,
-                    title: "Time format",
-                    value: _selectedDateFormat,
+                    svgIconPath: R.icons.calenderIcon,
+                    title: "Date format",
+                    value: settings.dateFormat.label,
                     showChevron: true,
-                    onTap: () => _pickPreference(
-                      title: "Select Date Format",
-                      currentValue: _selectedDateFormat,
-                      options: const [
-                        SelectionOption(
-                          value: "DD/MM/YYYY",
-                          label: "DD/MM/YYYY",
-                          subtitle: "e.g., 28/01/2025",
-                          icon: Icons.calendar_today_outlined,
-                        ),
-                        SelectionOption(
-                          value: "MM/DD/YYYY",
-                          label: "MM/DD/YYYY",
-                          subtitle: "e.g., 01/28/2025",
-                          icon: Icons.calendar_today_outlined,
-                        ),
-                        SelectionOption(
-                          value: "YYYY-MM-DD",
-                          label: "YYYY-MM-DD",
-                          subtitle: "e.g., 2025-01-28",
-                          icon: Icons.calendar_today_outlined,
-                        ),
-                      ],
-                      onSelected: (value) => _selectedDateFormat = value,
-                    ),
+                    onTap: () => pickDateFormat(context),
                   ),
                   _buildSettingTile(
                     svgIconPath: R.icons.accountSettingsIcon,
