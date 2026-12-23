@@ -124,7 +124,6 @@ class _SignUpViewState extends State<SignUpView> {
                   getVerSpace(30),
                   Image.asset(
                     R.images.appLogo,
-                    scale: FetchPixels.getScale(),
                     height: FetchPixels.getPixelHeight(150),
                   ),
                   getVerSpace(20),

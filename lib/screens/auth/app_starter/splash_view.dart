@@ -58,7 +58,6 @@ class _SplashViewState extends State<SplashView> {
 
   @override
   Widget build(BuildContext context) {
-    FetchPixels(context);
     return Scaffold(
       resizeToAvoidBottomInset: false,
       body: Center(
@@ -75,7 +74,6 @@ class _SplashViewState extends State<SplashView> {
                 ),
                 Image.asset(
                   R.images.appLogo,
-                  scale: FetchPixels.getScale(),
                   height: FetchPixels.getPixelHeight(200),
                 ),
                 Positioned(

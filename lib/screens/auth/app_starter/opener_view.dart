@@ -90,7 +90,6 @@ class _OpenerViewState extends State<OpenerView> {
                     children: [
                       Image.asset(
                         R.images.firstOpenerImage,
-                        scale: FetchPixels.getScale(),
                         height: 420,
                       ),
                       simpleText(
@@ -107,7 +106,6 @@ class _OpenerViewState extends State<OpenerView> {
                     children: [
                       Image.asset(
                         R.images.secondOpenerImage,
-                        scale: FetchPixels.getScale(),
                         height: 420,
                       ),
                       simpleText(

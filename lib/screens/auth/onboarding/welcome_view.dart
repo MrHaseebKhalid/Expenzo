@@ -35,7 +35,6 @@ class WelcomeView extends StatelessWidget {
                       const Spacer(),
                       Image.asset(
                         R.images.appLogo,
-                        scale: FetchPixels.getScale(),
                         height: FetchPixels.getPixelHeight(150),
                       ),
                       getSimpleRichText([

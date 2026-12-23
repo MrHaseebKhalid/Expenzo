@@ -1,3 +1,4 @@
+import 'package:expenzo/base/resizer/fetch_pixels.dart';
 import 'package:expenzo/provider/app_provider.dart';
 import 'package:expenzo/provider/auth_provider.dart';
 import 'package:expenzo/provider/budget_provider.dart';
@@ -110,6 +111,20 @@ class MyApp extends StatelessWidget {
       darkTheme: R.themes.darkTheme,
       debugShowCheckedModeBanner: false,
       routes: AppRoutes.getRoutes(),
+      // Keeps the design scale in step with the window, and caps the
+      // system font size at the largest the layouts are built to absorb.
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        FetchPixels.update(media);
+        return MediaQuery(
+          data: media.copyWith(
+            textScaler: media.textScaler.clamp(
+              maxScaleFactor: FetchPixels.maxTextScale,
+            ),
+          ),
+          child: child!,
+        );
+      },
       initialRoute: Routes.splash,
     );
   }
