@@ -10,6 +10,7 @@ import 'package:expenzo/repositories/offline_auth_repository.dart';
 import 'package:expenzo/resources/resources.dart';
 import 'package:expenzo/services/firebase_service.dart';
 import 'package:expenzo/services/hive_service.dart';
+import 'package:expenzo/services/notification_service.dart';
 import 'package:expenzo/services/user_session.dart';
 import 'package:expenzo/utils/routes.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +27,8 @@ void main() async {
   final AuthRepository authRepository = firebaseReady
       ? FirebaseAuthRepository()
       : OfflineAuthRepository(HiveService.instance.accounts);
+
+  final notifications = await NotificationService.create();
 
   // Data providers start empty; UserSession fills them for the account that
   // signs in and empties them again on sign-out.
@@ -56,6 +59,7 @@ void main() async {
         ChangeNotifierProvider.value(value: budgetProvider),
         ChangeNotifierProvider.value(value: reminderProvider),
         ChangeNotifierProvider.value(value: settingsProvider),
+        Provider<NotificationService>.value(value: notifications),
       ],
       child: const MyApp(),
     ),
