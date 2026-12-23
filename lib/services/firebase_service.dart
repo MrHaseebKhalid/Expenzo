@@ -17,50 +17,46 @@ class FirebaseService {
   FirebaseCrashlytics? _crashlytics;
 
   FirebaseAnalytics get analytics => _analytics!;
-  FirebaseCrashlytics get crashlytics => _crashlytics!;
 
-  /// Initialize Firebase
+  /// Whether Firebase was initialized for this run of the app.
+  static bool get isAvailable => _instance != null;
+
+  /// Initializes Firebase, Analytics and Crashlytics.
   ///
-  /// Must be called before using any Firebase services
-  static Future<void> initialize() async {
+  /// Returns `false` instead of throwing when Firebase is not configured for
+  /// the current platform (for example a web or desktop build without
+  /// `firebase_options.dart`), so the app can fall back to offline services.
+  static Future<bool> initialize() async {
     try {
       await Firebase.initializeApp();
+    } catch (e) {
+      AppLogger.w('Firebase unavailable, running offline: $e');
+      return false;
+    }
 
-      // Create instance
-      _instance = FirebaseService._();
+    _instance = FirebaseService._();
+    _instance!._analytics = FirebaseAnalytics.instance;
 
-      // Initialize Analytics
-      _instance!._analytics = FirebaseAnalytics.instance;
+    // Crashlytics has no web implementation.
+    if (!kIsWeb) {
+      final crashlytics = FirebaseCrashlytics.instance;
+      _instance!._crashlytics = crashlytics;
 
-      // Initialize Crashlytics
-      _instance!._crashlytics = FirebaseCrashlytics.instance;
+      // Collect in debug and release so test devices report crashes too.
+      await crashlytics.setCrashlyticsCollectionEnabled(true);
 
-      // Enable Crashlytics for testing (enable in both debug and release)
-      await _instance!._crashlytics!.setCrashlyticsCollectionEnabled(true);
-
-      // Set Crashlytics to catch Flutter errors
-      FlutterError.onError = (errorDetails) {
-        _instance!._crashlytics!.recordError(
-          errorDetails.exception,
-          errorDetails.stack,
-          fatal: true,
-        );
+      FlutterError.onError = (details) {
+        FlutterError.presentError(details);
+        crashlytics.recordFlutterFatalError(details);
       };
-
-      // Set Crashlytics to catch platform errors
       PlatformDispatcher.instance.onError = (error, stack) {
-        _instance!._crashlytics!.recordError(error, stack, fatal: true);
+        crashlytics.recordError(error, stack, fatal: true);
         return true;
       };
-
-      AppLogger.d('Firebase initialized successfully');
-      AppLogger.d(
-        'Note: App Check warnings can be ignored for MVP. Configure firebase_app_check for production security.',
-      );
-    } catch (e) {
-      AppLogger.d('Firebase initialization failed: $e');
-      rethrow;
     }
+
+    AppLogger.d('Firebase initialized successfully');
+    return true;
   }
 
   /// Dispose Firebase service and clean up resources
@@ -99,11 +95,11 @@ class FirebaseService {
     StackTrace? stack, {
     bool fatal = false,
   }) async {
-    await _crashlytics!.recordError(exception, stack, fatal: fatal);
+    await _crashlytics?.recordError(exception, stack, fatal: fatal);
   }
 
   /// Record custom exception
   Future<void> recordException(dynamic exception, {bool fatal = false}) async {
-    await _crashlytics!.recordError(exception, null, fatal: fatal);
+    await _crashlytics?.recordError(exception, null, fatal: fatal);
   }
 }
