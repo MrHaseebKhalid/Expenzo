@@ -6,6 +6,7 @@ import "package:expenzo/provider/expense_provider.dart";
 import "package:expenzo/provider/settings_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/services/expense_export.dart";
+import "package:expenzo/services/firebase_service.dart";
 import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_container.dart";
@@ -181,6 +182,18 @@ class _SettingsViewState extends State<SettingsView> {
                     value: settings.dateFormat.label,
                     showChevron: true,
                     onTap: () => pickDateFormat(context),
+                  ),
+                  // Firebase accounts are backed up automatically (CloudSync);
+                  // accounts created without Firebase stay on this phone.
+                  _buildSettingTile(
+                    svgIconPath: R.icons.securitySettingsIcon,
+                    title: "Cloud backup",
+                    value: FirebaseService.isAvailable
+                        ? "On"
+                        : "This phone only",
+                    valueColor: FirebaseService.isAvailable
+                        ? R.colors.secondaryColor
+                        : null,
                   ),
                   _buildSettingTile(
                     svgIconPath: R.icons.financeDetailsIcon,

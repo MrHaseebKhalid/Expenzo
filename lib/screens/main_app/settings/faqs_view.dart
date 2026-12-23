@@ -48,6 +48,11 @@ class _FAQsViewState extends State<FAQsView> {
           "Go to Profile > Settings > Export expenses (CSV). Expenzo creates a spreadsheet file of every expense, and you can save it to your files, email it or open it in Excel or Google Sheets.",
     ),
     FAQItem(
+      question: "Is my data backed up?",
+      answer:
+          "Yes. Your expenses, budgets, reminders and settings are backed up to your account automatically. Sign in on a new phone, or after reinstalling, and everything comes back.",
+    ),
+    FAQItem(
       question: "Is my data shared between accounts?",
       answer:
           "No. Each account keeps its own expenses, budgets, reminders and settings, even when several accounts sign in on the same phone.",
