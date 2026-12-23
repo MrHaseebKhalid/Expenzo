@@ -7,19 +7,19 @@ part 'expense_adapter.g.dart';
 class HiveExpense {
   @HiveField(0)
   final String id;
-  
+
   @HiveField(1)
   final String category;
-  
+
   @HiveField(2)
   final double amount;
-  
+
   @HiveField(3)
   final DateTime date;
-  
+
   @HiveField(4)
   final String? description;
-  
+
   @HiveField(5)
   final double percentage;
 

@@ -7,25 +7,25 @@ part 'transaction_adapter.g.dart';
 class HiveTransaction {
   @HiveField(0)
   final String id;
-  
+
   @HiveField(1)
   final String title;
-  
+
   @HiveField(2)
   final String category;
-  
+
   @HiveField(3)
   final DateTime date;
-  
+
   @HiveField(4)
   final double amount;
-  
+
   @HiveField(5)
   final String paymentMethod;
-  
+
   @HiveField(6)
   final String? description;
-  
+
   @HiveField(7)
   final String status;
 

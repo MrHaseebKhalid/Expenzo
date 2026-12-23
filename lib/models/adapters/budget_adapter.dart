@@ -7,16 +7,16 @@ part 'budget_adapter.g.dart';
 class HiveBudget {
   @HiveField(0)
   final String id;
-  
+
   @HiveField(1)
   final String month;
-  
+
   @HiveField(2)
   final double totalBudget;
-  
+
   @HiveField(3)
   final double totalExpenses;
-  
+
   @HiveField(4)
   final List<HiveBudgetCategory> categories;
 
@@ -44,7 +44,9 @@ class HiveBudget {
       month: budget.month,
       totalBudget: budget.totalBudget,
       totalExpenses: budget.totalExpenses,
-      categories: budget.categories.map((e) => HiveBudgetCategory.fromBudgetCategory(e)).toList(),
+      categories: budget.categories
+          .map((e) => HiveBudgetCategory.fromBudgetCategory(e))
+          .toList(),
     );
   }
 }
@@ -53,13 +55,13 @@ class HiveBudget {
 class HiveBudgetCategory {
   @HiveField(0)
   final String name;
-  
+
   @HiveField(1)
   final double amount;
-  
+
   @HiveField(2)
   final int color;
-  
+
   @HiveField(3)
   final String icon;
 
@@ -71,12 +73,7 @@ class HiveBudgetCategory {
   });
 
   BudgetCategory toBudgetCategory() {
-    return BudgetCategory(
-      name: name,
-      amount: amount,
-      color: color,
-      icon: icon,
-    );
+    return BudgetCategory(name: name, amount: amount, color: color, icon: icon);
   }
 
   factory HiveBudgetCategory.fromBudgetCategory(BudgetCategory category) {

@@ -1,5 +1,5 @@
 /// User Profile Model
-/// 
+///
 /// Represents user profile data stored in Firestore
 class UserProfile {
   final String uid;

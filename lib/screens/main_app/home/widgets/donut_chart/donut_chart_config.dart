@@ -6,8 +6,7 @@ import 'package:flutter/material.dart';
 ///
 /// Every drawable property is controlled here — nothing is hardcoded in the painter.
 class DonutChartConfig {
-
-// All the variables defined here that are using in the chart. It is control center.
+  // All the variables defined here that are using in the chart. It is control center.
   final double innerRadius;
   final double outerRadius;
   final double segmentGap;
@@ -42,7 +41,7 @@ class DonutChartConfig {
     this.pulseScalePeak = 1.03,
   });
 
-// These are the getters for convience:
+  // These are the getters for convience:
   Duration get loadDuration => Duration(milliseconds: animationDuration);
 
   Duration get valueChangeDuration =>

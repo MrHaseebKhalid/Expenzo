@@ -51,8 +51,10 @@ class DonutSegmentPathBuilder {
 
     // Start on outer arc, just past the outer-start corner.
     final outerArcStart = startAngle + outerInset;
-    path.moveTo(_polar(center, outerRadius, outerArcStart).dx,
-        _polar(center, outerRadius, outerArcStart).dy);
+    path.moveTo(
+      _polar(center, outerRadius, outerArcStart).dx,
+      _polar(center, outerRadius, outerArcStart).dy,
+    );
 
     // Outer arc toward the outer-end corner.
     path.arcTo(
@@ -129,7 +131,10 @@ class DonutSegmentPathBuilder {
     final innerArcLength = innerRadius * sweepAngle;
     return cornerRadius.clamp(
       0.0,
-      math.min(thickness / 2 - 0.5, math.min(outerArcLength / 2, innerArcLength / 2)),
+      math.min(
+        thickness / 2 - 0.5,
+        math.min(outerArcLength / 2, innerArcLength / 2),
+      ),
     );
   }
 

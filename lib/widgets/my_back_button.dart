@@ -16,7 +16,7 @@ class MyBackButton extends StatelessWidget {
       child: Container(
         width: FetchPixels.getPixelWidth(60),
         height: FetchPixels.getPixelHeight(50),
-        
+
         padding: EdgeInsets.symmetric(
           horizontal: FetchPixels.getPixelWidth(15),
           vertical: FetchPixels.getPixelHeight(15),

@@ -53,46 +53,58 @@ void main() {
       expect(results.first.amount, 42.5);
     });
 
-    test('addExpense persists Expense + matching Transaction and updates totals', () async {
-      final provider = ExpenseProvider()..loadData();
-      final now = DateTime.now();
+    test(
+      'addExpense persists Expense + matching Transaction and updates totals',
+      () async {
+        final provider = ExpenseProvider()..loadData();
+        final now = DateTime.now();
 
-      await provider.addExpense(
-        title: 'Electricity Bill',
-        category: ExpenseCategory.bills,
-        amount: 120.0,
-        date: now,
-        paymentMethod: 'Card',
-        description: 'December bill',
-      );
+        await provider.addExpense(
+          title: 'Electricity Bill',
+          category: ExpenseCategory.bills,
+          amount: 120.0,
+          date: now,
+          paymentMethod: 'Card',
+          description: 'December bill',
+        );
 
-      expect(provider.expenses.length, 1);
-      expect(provider.transactions.length, 1);
-      expect(provider.transactions.first.title, 'Electricity Bill');
-      expect(provider.totalExpensesForPeriod('This month', now: now), 120.0);
-      expect(provider.donutSegmentsForPeriod('This month', now: now).length, 1);
+        expect(provider.expenses.length, 1);
+        expect(provider.transactions.length, 1);
+        expect(provider.transactions.first.title, 'Electricity Bill');
+        expect(provider.totalExpensesForPeriod('This month', now: now), 120.0);
+        expect(
+          provider.donutSegmentsForPeriod('This month', now: now).length,
+          1,
+        );
 
-      await provider.deleteExpense(provider.expenses.first.id);
-      expect(provider.expenses, isEmpty);
-      expect(provider.transactions, isEmpty);
-    });
+        await provider.deleteExpense(provider.expenses.first.id);
+        expect(provider.expenses, isEmpty);
+        expect(provider.transactions, isEmpty);
+      },
+    );
   });
 
   group('BudgetService & BudgetProvider', () {
-    test('getBudgetByMonth returns null when requested month has no budget', () async {
-      await BudgetService.instance.addBudget(
-        const Budget(
-          id: '2026-11',
-          month: '2026-11',
-          totalBudget: 2500,
-          totalExpenses: 0,
-          categories: [],
-        ),
-      );
+    test(
+      'getBudgetByMonth returns null when requested month has no budget',
+      () async {
+        await BudgetService.instance.addBudget(
+          const Budget(
+            id: '2026-11',
+            month: '2026-11',
+            totalBudget: 2500,
+            totalExpenses: 0,
+            categories: [],
+          ),
+        );
 
-      expect(BudgetService.instance.getBudgetByMonth('2026-12'), isNull);
-      expect(BudgetService.instance.getBudgetByMonth('2026-11')?.totalBudget, 2500);
-    });
+        expect(BudgetService.instance.getBudgetByMonth('2026-12'), isNull);
+        expect(
+          BudgetService.instance.getBudgetByMonth('2026-11')?.totalBudget,
+          2500,
+        );
+      },
+    );
 
     test('saveBudget persists monthly total and category limits', () async {
       final provider = BudgetProvider()..loadBudgets();
@@ -100,7 +112,12 @@ void main() {
         monthKey: '2026-12',
         totalBudget: 3000,
         categories: const [
-          BudgetCategory(name: 'Food', amount: 600, color: 0xFF0F66EF, icon: ''),
+          BudgetCategory(
+            name: 'Food',
+            amount: 600,
+            color: 0xFF0F66EF,
+            icon: '',
+          ),
         ],
       );
 
