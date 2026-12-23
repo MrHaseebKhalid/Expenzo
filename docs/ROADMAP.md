@@ -39,7 +39,7 @@ Goal: a clean, testable core that every later phase builds on.
   app flow with clean back stacks.
 - Remove dead code: the unused repository layer, dummy data and unused screens.
 
-## Phase 2 — Connect every screen to live data ⏳
+## Phase 2 — Connect every screen to live data ✅
 
 - Analytics computed from real expenses and budgets.
 - Category expense details, transaction details and budget details driven by
