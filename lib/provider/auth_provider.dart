@@ -254,6 +254,8 @@ class AuthProvider with ChangeNotifier {
         return 'Invalid verification code. Please try again.';
       case 'expired-action-code':
         return 'The verification link has expired. Please request a new one.';
+      case 'operation-not-allowed':
+        return 'This needs an online account and isn\'t available offline.';
       case 'network-request-failed':
         return 'No internet connection. Check your network and try again.';
       case 'requires-recent-login':
