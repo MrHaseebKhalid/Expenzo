@@ -245,35 +245,6 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  Future<void> confirmPasswordReset({
-    required String code,
-    required String newPassword,
-  }) async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
-
-      await _authService.confirmPasswordReset(
-        code: code,
-        newPassword: newPassword,
-      );
-
-      _isLoading = false;
-      notifyListeners();
-    } on FirebaseAuthException catch (e) {
-      _isLoading = false;
-      _errorMessage = _getErrorMessage(e.code);
-      notifyListeners();
-      rethrow;
-    } catch (e) {
-      _isLoading = false;
-      _errorMessage = 'An unexpected error occurred. Please try again.';
-      notifyListeners();
-      rethrow;
-    }
-  }
-
   Future<void> sendEmailVerification() async {
     try {
       _isLoading = true;
