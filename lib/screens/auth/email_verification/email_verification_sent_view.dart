@@ -1,18 +1,22 @@
 import "dart:async";
 
-import "package:expenzo/base/constant.dart";
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/provider/auth_provider.dart";
+import "package:expenzo/resources/resources.dart";
+import "package:expenzo/screens/auth/widgets/auth_scaffold.dart";
 import "package:expenzo/utils/routes.dart";
-import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_button.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/flutter_svg.dart";
 import "package:provider/provider.dart";
 
-import "../../../resources/resources.dart";
-
+/// Shown after sign-up (or sign-in to an unverified account) until the
+/// address is confirmed.
+///
+/// The screen checks by itself every few seconds and whenever the app comes
+/// back to the foreground (for example after tapping the link in the mail
+/// app), so the person never has to guess when to press a button.
 class EmailVerificationSentView extends StatefulWidget {
   final String email;
 
@@ -23,260 +27,184 @@ class EmailVerificationSentView extends StatefulWidget {
       _EmailVerificationSentViewState();
 }
 
-class _EmailVerificationSentViewState extends State<EmailVerificationSentView> {
-  bool _canResend = true;
-  int _resendCooldown = 60;
-  Timer? _resendTimer;
+class _EmailVerificationSentViewState extends State<EmailVerificationSentView>
+    with WidgetsBindingObserver {
+  static const _pollEvery = Duration(seconds: 4);
+  static const _resendCooldown = 60;
+
+  Timer? _pollTimer;
+  Timer? _cooldownTimer;
+  int _cooldownLeft = 0;
+  bool _checking = false;
+  bool _leaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // The sign-up flow has just sent one email, so start with a cooldown.
+    _startCooldown();
+    _pollTimer = Timer.periodic(_pollEvery, (_) => _check(silent: true));
+  }
 
   @override
   void dispose() {
-    _resendTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _pollTimer?.cancel();
+    _cooldownTimer?.cancel();
     super.dispose();
   }
 
-  void _startResendCooldown() {
-    setState(() {
-      _canResend = false;
-      _resendCooldown = 60;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _check(silent: true);
+  }
+
+  /// Asks the backend whether the address is verified; enters the app if so.
+  Future<void> _check({required bool silent}) async {
+    if (_checking || _leaving) return;
+    final auth = context.read<AuthProvider>();
+    if (!silent) setState(() => _checking = true);
+    final verified = await auth.refreshEmailVerified();
+    if (!mounted) return;
+    if (!silent) setState(() => _checking = false);
+    if (verified) {
+      _leaving = true;
+      _pollTimer?.cancel();
+      AppRoutes.enterApp(context);
+    } else if (!silent) {
+      _snack(
+        "Not verified yet. Open the link in the email, then come back here.",
+      );
+    }
+  }
+
+  void _startCooldown() {
+    _cooldownTimer?.cancel();
+    setState(() => _cooldownLeft = _resendCooldown);
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return timer.cancel();
+      setState(() => _cooldownLeft--);
+      if (_cooldownLeft <= 0) timer.cancel();
     });
-
-    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      setState(() {
-        _resendCooldown--;
-        if (_resendCooldown <= 0) {
-          _canResend = true;
-          timer.cancel();
-        }
-      });
-    });
   }
 
-  Future<void> _handleResendEmail() async {
-    if (!_canResend) return;
-
-    final authProvider = context.read<AuthProvider>();
-
+  Future<void> _resend() async {
+    if (_cooldownLeft > 0) return;
+    final auth = context.read<AuthProvider>();
     try {
-      await authProvider.sendEmailVerification();
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Verification email sent successfully'),
-            backgroundColor: Colors.green,
-            duration: Duration(seconds: 3),
-          ),
-        );
-        _startResendCooldown();
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              authProvider.errorMessage ?? 'Failed to resend email',
-            ),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 3),
-          ),
-        );
-      }
+      await auth.sendEmailVerification();
+      if (!mounted) return;
+      _startCooldown();
+      _snack("We sent a new link to ${widget.email}.");
+    } catch (_) {
+      if (mounted) _snack(auth.errorMessage ?? "Couldn't send the email");
     }
   }
 
-  Future<void> _handleCheckVerification() async {
-    final authProvider = context.read<AuthProvider>();
-
-    try {
-      // Check if user is signed in first
-      if (!authProvider.isAuthenticated) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Please sign in first to check email verification status.',
-              ),
-              backgroundColor: Colors.orange,
-              duration: Duration(seconds: 4),
-            ),
-          );
-        }
-        return;
-      }
-
-      // Directly reload the Firebase user object
-      await authProvider.reloadUser();
-
-      // Add a longer delay to ensure Firebase has processed the verification
-      await Future.delayed(const Duration(seconds: 3));
-
-      // Reload again to be absolutely sure
-      await authProvider.reloadUser();
-
-      // Check verification status directly from Firebase
-      final isVerified = authProvider.isEmailVerified;
-
-      if (mounted) {
-        if (isVerified) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Email verified successfully!'),
-              backgroundColor: Colors.green,
-              duration: Duration(seconds: 3),
-            ),
-          );
-          AppRoutes.enterApp(context);
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Email not yet verified. Please click the verification link in your email, wait 5-10 seconds, then try again.',
-              ),
-              backgroundColor: Colors.orange,
-              duration: Duration(seconds: 6),
-            ),
-          );
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Error checking verification: ${authProvider.errorMessage ?? e.toString()}',
-            ),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 4),
-          ),
-        );
-      }
-    }
+  /// Signs out so a mistyped address can be replaced with a new account.
+  Future<void> _useDifferentEmail() async {
+    _leaving = true;
+    _pollTimer?.cancel();
+    await context.read<AuthProvider>().signOut();
+    if (!mounted) return;
+    Navigator.of(
+      context,
+    ).pushNamedAndRemoveUntil(Routes.signUp, (route) => false);
   }
 
-  String _maskEmail(String email) {
-    final parts = email.split('@');
-    if (parts.length != 2) return email;
-
-    final username = parts[0];
-    final domain = parts[1];
-
-    if (username.length <= 2) {
-      return '${username[0]}***@$domain';
-    }
-
-    return '${username.substring(0, 2)}***@$domain';
+  void _snack(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
-    var authProvider = context.watch<AuthProvider>();
+    final linkStyle = R.textStyle.semiBoldInter().copyWith(
+      fontSize: 15,
+      color: R.colors.primaryColor,
+    );
 
-    return Scaffold(
-      resizeToAvoidBottomInset: false,
-      body: Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.only(
-              top: FetchPixels.getPixelHeight(10),
-              left: FetchPixels.getPixelWidth(20),
-              bottom: FetchPixels.getPixelHeight(10),
+    return AuthScaffold(
+      title: "Verify your email",
+      subtitle:
+          "We sent a link to ${widget.email}. Open it on this phone and "
+          "you'll be signed in here automatically.",
+      footer: TextButton(
+        style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+        onPressed: _useDifferentEmail,
+        child: simpleText("Use a different email", style: linkStyle),
+      ),
+      children: [
+        Center(
+          child: Container(
+            width: FetchPixels.getPixelWidth(96),
+            height: FetchPixels.getPixelWidth(96),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: R.colors.primaryColor.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
             ),
-            child: MyAppBar1(titleText: "Verify Email", titleFontSize: 19),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: FetchPixels.getPixelWidth(25),
-                    vertical: FetchPixels.getPixelHeight(20),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      getVerSpace(60),
-                      SvgPicture.asset(
-                        R.icons.mailIcon,
-                        height: 100,
-                        width: 100,
-                      ),
-                      getVerSpace(30),
-                      simpleText(
-                        "Verify Your Email",
-                        style: R.textStyle.boldInter().copyWith(
-                          fontSize: 24,
-                          color: R.colors.primaryColor,
-                        ),
-                      ),
-                      getVerSpace(20),
-                      simpleText(
-                        "We've sent a verification link to",
-                        style: R.textStyle.mediumInter().copyWith(fontSize: 16),
-                      ),
-                      getVerSpace(5),
-                      simpleText(
-                        _maskEmail(widget.email),
-                        style: R.textStyle.semiBoldInter().copyWith(
-                          fontSize: 18,
-                          color: R.colors.primaryColor,
-                        ),
-                      ),
-                      getVerSpace(15),
-                      simpleText(
-                        "Please check your inbox and click the link to verify your account.",
-                        style: R.textStyle.regularInter().copyWith(
-                          fontSize: 15,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      getVerSpace(40),
-                      MyButton(
-                        buttonText: authProvider.isLoading
-                            ? "Checking..."
-                            : "I've Verified My Email",
-                        onTap: () {
-                          if (!authProvider.isLoading) {
-                            _handleCheckVerification();
-                          }
-                        },
-                      ),
-                      getVerSpace(20),
-                      MyButton(
-                        buttonText: _canResend
-                            ? "Resend Email"
-                            : "Resend in $_resendCooldown",
-                        onTap: () {
-                          if (_canResend && !authProvider.isLoading) {
-                            _handleResendEmail();
-                          }
-                        },
-                      ),
-                      getVerSpace(30),
-                      TextButton(
-                        onPressed: () {
-                          Constant.navigateToRoute(context, Routes.signIn);
-                        },
-                        child: simpleText(
-                          "Back to Sign In",
-                          style: R.textStyle.mediumInter().copyWith(
-                            fontSize: 16,
-                            color: R.colors.primaryColor,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+            child: SvgPicture.asset(
+              R.icons.mailIcon,
+              width: FetchPixels.getPixelWidth(40),
+              height: FetchPixels.getPixelWidth(40),
+              colorFilter: ColorFilter.mode(
+                R.colors.primaryColor,
+                BlendMode.srcIn,
               ),
             ),
           ),
-        ],
-      ),
+        ),
+        getVerSpace(20),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: R.colors.primaryColor,
+              ),
+            ),
+            getHorSpace(10),
+            Flexible(
+              child: simpleText(
+                "Waiting for you to verify",
+                style: R.textStyle.mediumInter().copyWith(
+                  fontSize: 14,
+                  color: R.colors.dimTextColor,
+                ),
+              ),
+            ),
+          ],
+        ),
+        getVerSpace(12),
+        simpleText(
+          "Can't find it? Check your Spam or Promotions folder.",
+          textAlign: TextAlign.center,
+          style: R.textStyle.regularInter().copyWith(
+            fontSize: 14,
+            color: R.colors.dimTextColor,
+          ),
+        ),
+        getVerSpace(28),
+        MyButton(
+          buttonText: "I've verified",
+          isLoading: _checking,
+          onTap: () => _check(silent: false),
+        ),
+        getVerSpace(12),
+        MyButton(
+          buttonText: _cooldownLeft > 0
+              ? "Resend email in ${_cooldownLeft}s"
+              : "Resend email",
+          outlined: true,
+          onTap: _cooldownLeft > 0 ? null : _resend,
+        ),
+      ],
     );
   }
 }
