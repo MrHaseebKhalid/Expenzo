@@ -2,6 +2,7 @@ import 'package:expenzo/models/app_user.dart';
 import 'package:expenzo/provider/budget_provider.dart';
 import 'package:expenzo/provider/expense_provider.dart';
 import 'package:expenzo/provider/reminder_provider.dart';
+import 'package:expenzo/provider/settings_provider.dart';
 import 'package:expenzo/services/hive_service.dart';
 
 /// Connects the signed-in account to its local data.
@@ -16,15 +17,18 @@ class UserSession {
     required ExpenseProvider expenses,
     required BudgetProvider budgets,
     required ReminderProvider reminders,
+    required SettingsProvider settings,
   }) : _hive = hive,
        _expenses = expenses,
        _budgets = budgets,
-       _reminders = reminders;
+       _reminders = reminders,
+       _settings = settings;
 
   final HiveService _hive;
   final ExpenseProvider _expenses;
   final BudgetProvider _budgets;
   final ReminderProvider _reminders;
+  final SettingsProvider _settings;
 
   /// Loads [user]'s data, or unloads everything when [user] is `null`.
   Future<void> switchTo(AppUser? user) async {
@@ -32,6 +36,7 @@ class UserSession {
       _expenses.clear();
       _budgets.clear();
       _reminders.clear();
+      _settings.clear();
       await _hive.closeUserScope();
       return;
     }
@@ -40,5 +45,6 @@ class UserSession {
     _expenses.loadData();
     _budgets.loadBudgets();
     _reminders.loadReminders();
+    _settings.load();
   }
 }
