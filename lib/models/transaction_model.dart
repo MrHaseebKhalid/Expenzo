@@ -104,11 +104,7 @@ class Transaction {
 }
 
 /// Status enum for transactions.
-enum TransactionStatus {
-  completed,
-  pending,
-  cancelled,
-}
+enum TransactionStatus { completed, pending, cancelled }
 
 extension TransactionStatusExtension on TransactionStatus {
   String get displayName {

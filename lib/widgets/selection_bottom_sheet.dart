@@ -166,8 +166,9 @@ Future<T?> showSelectionBottomSheet<T>({
                                       ? SvgPicture.asset(
                                           option.svgIconPath!,
                                           width: FetchPixels.getPixelWidth(18),
-                                          height:
-                                              FetchPixels.getPixelHeight(18),
+                                          height: FetchPixels.getPixelHeight(
+                                            18,
+                                          ),
                                           colorFilter: ColorFilter.mode(
                                             accent,
                                             BlendMode.srcIn,
@@ -197,10 +198,12 @@ Future<T?> showSelectionBottomSheet<T>({
                                     getVerSpace(2),
                                     simpleText(
                                       option.subtitle!,
-                                      style: R.textStyle.regularInter().copyWith(
-                                        fontSize: 12,
-                                        color: R.colors.dimTextColor,
-                                      ),
+                                      style: R.textStyle
+                                          .regularInter()
+                                          .copyWith(
+                                            fontSize: 12,
+                                            color: R.colors.dimTextColor,
+                                          ),
                                     ),
                                   ],
                                 ],

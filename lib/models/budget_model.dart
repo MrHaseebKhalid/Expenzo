@@ -16,7 +16,8 @@ class Budget {
 
   double get remainingBudget => totalBudget - totalExpenses;
 
-  double get budgetPercentage => totalBudget > 0 ? (totalExpenses / totalBudget) * 100 : 0;
+  double get budgetPercentage =>
+      totalBudget > 0 ? (totalExpenses / totalBudget) * 100 : 0;
 
   Budget copyWith({
     String? id,
@@ -109,12 +110,7 @@ class BudgetCategory {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'name': name,
-      'amount': amount,
-      'color': color,
-      'icon': icon,
-    };
+    return {'name': name, 'amount': amount, 'color': color, 'icon': icon};
   }
 
   factory BudgetCategory.fromJson(Map<String, dynamic> json) {

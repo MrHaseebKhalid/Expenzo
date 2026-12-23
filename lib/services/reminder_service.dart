@@ -69,7 +69,10 @@ class ReminderService {
   List<Reminder> getAllReminders() {
     try {
       final box = _hiveService.reminders;
-      return box.values.cast<HiveReminder>().map((hiveReminder) => hiveReminder.toReminder()).toList();
+      return box.values
+          .cast<HiveReminder>()
+          .map((hiveReminder) => hiveReminder.toReminder())
+          .toList();
     } catch (e) {
       AppLogger.d('Failed to get all reminders: $e');
       return [];
@@ -113,9 +116,11 @@ class ReminderService {
       return box.values
           .cast<HiveReminder>()
           .map((hiveReminder) => hiveReminder.toReminder())
-          .where((reminder) =>
-              reminder.finalDate.isAfter(startDate) &&
-              reminder.finalDate.isBefore(endDate))
+          .where(
+            (reminder) =>
+                reminder.finalDate.isAfter(startDate) &&
+                reminder.finalDate.isBefore(endDate),
+          )
           .toList();
     } catch (e) {
       AppLogger.d('Failed to get reminders by date range: $e');
@@ -138,9 +143,13 @@ class ReminderService {
     try {
       final now = DateTime.now();
       final allReminders = getAllReminders();
-      return allReminders.where((reminder) =>
-          reminder.finalDate.isBefore(now) &&
-          reminder.status != ReminderStatus.completed).toList();
+      return allReminders
+          .where(
+            (reminder) =>
+                reminder.finalDate.isBefore(now) &&
+                reminder.status != ReminderStatus.completed,
+          )
+          .toList();
     } catch (e) {
       AppLogger.d('Failed to get overdue reminders: $e');
       return [];
@@ -169,7 +178,7 @@ class ReminderService {
     try {
       final now = DateTime.now();
       final pendingReminders = getPendingReminders();
-      
+
       for (final reminder in pendingReminders) {
         if (reminder.finalDate.isBefore(now)) {
           final updatedReminder = reminder.copyWith(
@@ -191,9 +200,12 @@ class ReminderService {
       return box.values
           .cast<HiveReminder>()
           .map((hiveReminder) => hiveReminder.toReminder())
-          .where((reminder) =>
-              reminder.title.toLowerCase().contains(lowerQuery) ||
-              (reminder.description?.toLowerCase().contains(lowerQuery) ?? false))
+          .where(
+            (reminder) =>
+                reminder.title.toLowerCase().contains(lowerQuery) ||
+                (reminder.description?.toLowerCase().contains(lowerQuery) ??
+                    false),
+          )
           .toList();
     } catch (e) {
       AppLogger.d('Failed to search reminders: $e');

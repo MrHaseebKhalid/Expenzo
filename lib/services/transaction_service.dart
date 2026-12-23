@@ -8,7 +8,8 @@ import 'hive_service.dart';
 /// Handles transaction business logic with Hive local storage
 class TransactionService {
   static TransactionService? _instance;
-  static TransactionService get instance => _instance ??= TransactionService._();
+  static TransactionService get instance =>
+      _instance ??= TransactionService._();
 
   TransactionService._();
 
@@ -69,7 +70,10 @@ class TransactionService {
   List<Transaction> getAllTransactions() {
     try {
       final box = _hiveService.transactions;
-      return box.values.cast<HiveTransaction>().map((hiveTransaction) => hiveTransaction.toTransaction()).toList();
+      return box.values
+          .cast<HiveTransaction>()
+          .map((hiveTransaction) => hiveTransaction.toTransaction())
+          .toList();
     } catch (e) {
       AppLogger.d('Failed to get all transactions: $e');
       return [];
@@ -92,15 +96,20 @@ class TransactionService {
   }
 
   /// Get transactions by date range
-  List<Transaction> getTransactionsByDateRange(DateTime startDate, DateTime endDate) {
+  List<Transaction> getTransactionsByDateRange(
+    DateTime startDate,
+    DateTime endDate,
+  ) {
     try {
       final box = _hiveService.transactions;
       return box.values
           .cast<HiveTransaction>()
           .map((hiveTransaction) => hiveTransaction.toTransaction())
-          .where((transaction) =>
-              !transaction.date.isBefore(startDate) &&
-              transaction.date.isBefore(endDate))
+          .where(
+            (transaction) =>
+                !transaction.date.isBefore(startDate) &&
+                transaction.date.isBefore(endDate),
+          )
           .toList();
     } catch (e) {
       AppLogger.d('Failed to get transactions by date range: $e');
@@ -143,9 +152,12 @@ class TransactionService {
       return box.values
           .cast<HiveTransaction>()
           .map((hiveTransaction) => hiveTransaction.toTransaction())
-          .where((transaction) =>
-              transaction.title.toLowerCase().contains(lowerQuery) ||
-              (transaction.description?.toLowerCase().contains(lowerQuery) ?? false))
+          .where(
+            (transaction) =>
+                transaction.title.toLowerCase().contains(lowerQuery) ||
+                (transaction.description?.toLowerCase().contains(lowerQuery) ??
+                    false),
+          )
           .toList();
     } catch (e) {
       AppLogger.d('Failed to search transactions: $e');
@@ -157,7 +169,10 @@ class TransactionService {
   double getTotalAmountByCategory(String category) {
     try {
       final transactions = getTransactionsByCategory(category);
-      return transactions.fold(0.0, (sum, transaction) => sum + transaction.amount);
+      return transactions.fold(
+        0.0,
+        (sum, transaction) => sum + transaction.amount,
+      );
     } catch (e) {
       AppLogger.d('Failed to get total amount by category: $e');
       return 0.0;
@@ -168,7 +183,10 @@ class TransactionService {
   double getTotalAmountByDateRange(DateTime startDate, DateTime endDate) {
     try {
       final transactions = getTransactionsByDateRange(startDate, endDate);
-      return transactions.fold(0.0, (sum, transaction) => sum + transaction.amount);
+      return transactions.fold(
+        0.0,
+        (sum, transaction) => sum + transaction.amount,
+      );
     } catch (e) {
       AppLogger.d('Failed to get total amount by date range: $e');
       return 0.0;

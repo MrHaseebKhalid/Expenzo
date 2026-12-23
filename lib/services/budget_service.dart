@@ -69,7 +69,10 @@ class BudgetService {
   List<Budget> getAllBudgets() {
     try {
       final box = _hiveService.budgets;
-      return box.values.cast<HiveBudget>().map((hiveBudget) => hiveBudget.toBudget()).toList();
+      return box.values
+          .cast<HiveBudget>()
+          .map((hiveBudget) => hiveBudget.toBudget())
+          .toList();
     } catch (e) {
       AppLogger.d('Failed to get all budgets: $e');
       return [];
@@ -91,7 +94,10 @@ class BudgetService {
   }
 
   /// Update budget expenses
-  Future<void> updateBudgetExpenses(String budgetId, double newTotalExpenses) async {
+  Future<void> updateBudgetExpenses(
+    String budgetId,
+    double newTotalExpenses,
+  ) async {
     try {
       final budget = getBudget(budgetId);
       if (budget != null) {

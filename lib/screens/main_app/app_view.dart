@@ -78,7 +78,9 @@ class _AppViewState extends State<AppView> {
     final currentPageIndex = context.select<AppProvider, int>(
       (appProvider) => appProvider.currentPageIndex,
     );
-    if (_lastPageIndex != null && _lastPageIndex != currentPageIndex && isOpen) {
+    if (_lastPageIndex != null &&
+        _lastPageIndex != currentPageIndex &&
+        isOpen) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _closeMenu();
       });
@@ -148,10 +150,7 @@ class _AppViewState extends State<AppView> {
             bottom: FetchPixels.getPixelHeight(-120),
             left: FetchPixels.getPixelWidth(0),
             right: FetchPixels.getPixelWidth(0),
-            child: SemiCircle(
-              isOpen: isOpen,
-              onItemSelected: _closeMenu,
-            ),
+            child: SemiCircle(isOpen: isOpen, onItemSelected: _closeMenu),
           ),
         ],
       ),
