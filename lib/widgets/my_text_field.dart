@@ -20,6 +20,10 @@ class MyTextField extends StatefulWidget {
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onFieldSubmitted;
   final String? prefixSvgIconPath;
+
+  /// Plain text before the input, such as a currency symbol. Ignored when
+  /// [prefixSvgIconPath] is set.
+  final String? prefixText;
   final Color? prefixSvgIconColor;
   final double? prefixSvgIconSize;
 
@@ -46,6 +50,7 @@ class MyTextField extends StatefulWidget {
     this.textInputAction,
     this.onFieldSubmitted,
     this.prefixSvgIconPath,
+    this.prefixText,
     this.prefixSvgIconColor,
     this.prefixSvgIconSize,
     this.textFormFieldWidth,
@@ -120,6 +125,11 @@ class _MyTextFieldState extends State<MyTextField> {
                 ),
               ),
         prefixIconConstraints: const BoxConstraints(minWidth: 48),
+        prefixText: widget.prefixSvgIconPath == null ? widget.prefixText : null,
+        prefixStyle: R.textStyle.mediumInter().copyWith(
+          color: R.colors.dimTextColor,
+          fontSize: 15,
+        ),
         suffixIcon: widget.isPassword
             ? Padding(
                 padding: EdgeInsets.only(right: FetchPixels.getPixelWidth(6)),
