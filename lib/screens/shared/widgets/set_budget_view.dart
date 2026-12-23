@@ -218,7 +218,8 @@ class _SetBudgetViewState extends State<SetBudgetView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      resizeToAvoidBottomInset: false,
+      // The form scrolls, so let the keyboard shrink it rather than cover
+      // the lower category fields.
       body: Column(
         children: [
           Padding(
