@@ -6,7 +6,6 @@ import "package:expenzo/provider/settings_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/screens/main_app/home/widgets/donut_chart_pill.dart";
 import "package:expenzo/screens/main_app/home/widgets/donut_chart/donut_chart_config.dart";
-import "package:expenzo/screens/main_app/home/widgets/donut_chart/donut_segment.dart";
 import "package:expenzo/screens/main_app/home/widgets/donut_chart/expense_donut_chart.dart";
 import "package:expenzo/widgets/my_container.dart";
 import "package:expenzo/widgets/selection_bottom_sheet.dart";
@@ -109,16 +108,6 @@ class _OverviewViewState extends State<OverviewView> {
       _selectedPeriod,
     );
     final hasExpenses = liveSegments.isNotEmpty;
-    final chartSegments = hasExpenses
-        ? liveSegments
-        : [
-            DonutSegment(
-              label: "No expenses",
-              value: 1,
-              color: R.colors.lightGreyColor,
-              emoji: "",
-            ),
-          ];
 
     final legendItems = <(String, Color)>[
       ("Food", R.colors.foodColor),
@@ -301,14 +290,30 @@ class _OverviewViewState extends State<OverviewView> {
           ],
         ),
         getVerSpace(25),
-        ExpenseDonutChart(
-          segments: chartSegments,
-          config: const DonutChartConfig(),
-        ),
+        if (hasExpenses)
+          ExpenseDonutChart(
+            segments: liveSegments,
+            config: const DonutChartConfig(),
+          )
+        else
+          // A plain ring in the chart's place, with the same proportions
+          // (inner/outer radius 70/120 of a 200px chart).
+          Container(
+            width: 200,
+            height: 200,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: R.colors.lightGreyColor,
+                width: 200 * 50 / 240,
+              ),
+            ),
+          ),
         if (!hasExpenses) ...[
           getVerSpace(10),
           simpleText(
-            "No expenses recorded for $_selectedPeriod yet. Tap + to add one.",
+            "No expenses recorded for ${_selectedPeriod.toLowerCase()} yet. "
+            "Tap + to add one.",
             style: R.textStyle.regularInter().copyWith(
               fontSize: 12,
               color: R.colors.dimTextColor,
