@@ -72,6 +72,26 @@ class ExpenseProvider extends ChangeNotifier {
     }
   }
 
+  /// Returns the SVG icon asset for an [ExpenseCategory].
+  static String iconForCategory(ExpenseCategory category) {
+    switch (category) {
+      case ExpenseCategory.food:
+        return R.icons.foodIcon;
+      case ExpenseCategory.transport:
+        return R.icons.transportIcon;
+      case ExpenseCategory.bills:
+        return R.icons.billsIcon;
+      case ExpenseCategory.shopping:
+        return R.icons.shoppingIcon;
+      case ExpenseCategory.health:
+        return R.icons.healthIcon;
+      case ExpenseCategory.entertainment:
+        return R.icons.entertainmentIcon;
+      case ExpenseCategory.others:
+        return R.icons.othersIcon;
+    }
+  }
+
   /// Adds an expense and records a corresponding transaction in Hive.
   Future<void> addExpense({
     required String title,
