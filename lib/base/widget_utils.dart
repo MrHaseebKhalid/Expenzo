@@ -55,23 +55,6 @@ Widget getTextFieldText(String text) {
   );
 }
 
-Widget getSignOptions(String svgImagePath, {GestureTapCallback? onTap}) {
-  return GestureDetector(
-    onTap: onTap,
-    child: Container(
-      padding: EdgeInsets.all(4),
-      alignment: Alignment.center,
-      width: FetchPixels.getPixelWidth(50),
-      height: FetchPixels.getPixelHeight(50),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: BoxBorder.all(color: R.colors.primaryColor, width: 2.0),
-      ),
-      child: SvgPicture.asset(svgImagePath, alignment: Alignment.center),
-    ),
-  );
-}
-
 PinTheme getPinTheme({Color? color}) {
   return PinTheme(
     height: FetchPixels.getPixelHeight(55.74),
