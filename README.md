@@ -123,7 +123,7 @@ lib/
 ## Documentation
 
 - [Architecture Overview](./architecture.md)
-- [Development Roadmap](./development-roadmap.md)
+- [Roadmap](./docs/ROADMAP.md)
 - [Firebase Deep Link Setup](./FIREBASE_DEEP_LINK_SETUP.md)
 
 ---
