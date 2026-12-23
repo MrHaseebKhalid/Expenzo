@@ -2,7 +2,6 @@ import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/provider/auth_provider.dart";
 import "package:expenzo/resources/resources.dart";
-import "package:expenzo/services/auth_service.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_button.dart";
 import "package:expenzo/widgets/my_text_field.dart";
@@ -27,10 +26,8 @@ class _EditProfileViewState extends State<EditProfileView> {
   void initState() {
     super.initState();
     final authProvider = context.read<AuthProvider>();
-    final user = authProvider.user;
-    _nameController.text =
-        user?.displayName?.trim() ?? authProvider.userFullName;
-    _emailController.text = user?.email ?? authProvider.userEmail;
+    _nameController.text = authProvider.userFullName;
+    _emailController.text = authProvider.userEmail;
   }
 
   @override
@@ -45,17 +42,14 @@ class _EditProfileViewState extends State<EditProfileView> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final trimmedName = _nameController.text.trim();
-    if (trimmedName == context.read<AuthProvider>().user?.displayName?.trim()) {
+    if (trimmedName == context.read<AuthProvider>().user?.displayName) {
       Navigator.of(context).pop();
       return;
     }
 
     setState(() => _isSaving = true);
     try {
-      await AuthService.instance.updateDisplayName(trimmedName);
-      await AuthService.instance.reloadUser();
-      if (!mounted) return;
-      await context.read<AuthProvider>().reloadUser();
+      await context.read<AuthProvider>().updateDisplayName(trimmedName);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
