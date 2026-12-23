@@ -14,6 +14,7 @@ class AuthScaffold extends StatelessWidget {
   const AuthScaffold({
     super.key,
     required this.title,
+    this.eyebrow,
     this.subtitle,
     this.showLogo = false,
     this.showBack = false,
@@ -22,6 +23,9 @@ class AuthScaffold extends StatelessWidget {
   });
 
   final String title;
+
+  /// Small label above the title, such as "Step 1 of 2".
+  final String? eyebrow;
   final String? subtitle;
   final bool showLogo;
   final bool showBack;
@@ -71,6 +75,17 @@ class AuthScaffold extends StatelessWidget {
                         ),
                       ),
                     getVerSpace(showBack || showLogo ? 24 : 32),
+                    if (eyebrow != null) ...[
+                      simpleText(
+                        eyebrow!.toUpperCase(),
+                        style: R.textStyle.semiBoldInter().copyWith(
+                          fontSize: 12,
+                          letterSpacing: 1.2,
+                          color: R.colors.primaryColor,
+                        ),
+                      ),
+                      getVerSpace(8),
+                    ],
                     simpleText(
                       title,
                       style: R.textStyle.boldInter().copyWith(

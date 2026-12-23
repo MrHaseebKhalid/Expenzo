@@ -1,16 +1,15 @@
+import "package:expenzo/base/constant.dart";
+import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/provider/settings_provider.dart";
+import "package:expenzo/resources/resources.dart";
+import "package:expenzo/screens/auth/widgets/auth_scaffold.dart";
 import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_button.dart";
-import "package:expenzo/widgets/my_list_tile.dart";
 import "package:expenzo/widgets/preference_pickers.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/flutter_svg.dart";
 import "package:provider/provider.dart";
-
-import "../../../base/constant.dart";
-import "../../../base/resizer/fetch_pixels.dart";
-import "../../../resources/resources.dart";
 
 /// First onboarding step: the currency and date format the account uses.
 ///
@@ -22,84 +21,116 @@ class InitialDetailsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
-    return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          // Fill the screen on tall phones (button at the bottom) and scroll
-          // on short ones instead of overflowing.
-          builder: (context, constraints) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: IntrinsicHeight(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    vertical: FetchPixels.getPixelHeight(20),
-                    horizontal: FetchPixels.getPixelWidth(25),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      getVerSpace(40),
-                      Row(
-                        children: [
-                          simpleText(
-                            "Set your preferences",
-                            style: R.textStyle.semiBoldInter().copyWith(
-                              fontSize: 19,
-                            ),
-                          ),
-                          getHorSpace(10),
-                          SvgPicture.asset(R.icons.parameterIcon, height: 15),
-                        ],
-                      ),
-                      getVerSpace(10),
-                      simpleText("Choose how amounts and dates are shown"),
-                      getVerSpace(40),
-                      MyListTile(
-                        titleText: "Currency",
-                        titleIconPath: R.icons.currencyChangeIcon,
-                        trailingText: settings.currency.label,
-                        onTap: () => pickCurrency(context),
-                      ),
-                      getVerSpace(5),
-                      MyListTile(
-                        titleText: "Date format",
-                        titleIconPath: R.icons.clockIcon,
-                        trailingText: settings.dateFormat.label,
-                        onTap: () => pickDateFormat(context),
-                      ),
-                      getVerSpace(15),
-                      Padding(
-                        padding: const EdgeInsets.only(left: 10),
-                        child: getSimpleRichText([
-                          TextSpan(
-                            text: "Note: ",
-                            style: R.textStyle.semiBoldInter().copyWith(
-                              fontSize: 12,
-                            ),
-                          ),
-                          TextSpan(
-                            text: "You can change these later in Settings.",
-                            style: R.textStyle.mediumInter().copyWith(
-                              fontSize: 12,
-                            ),
-                          ),
-                        ]),
-                      ),
-                      const Spacer(),
-                      getVerSpace(30),
-                      MyButton(
-                        buttonText: "Continue",
-                        onTap: () => Constant.navigateToRoute(
-                          context,
-                          Routes.onboardingBudget,
-                        ),
-                      ),
-                    ],
+
+    return AuthScaffold(
+      eyebrow: "Step 1 of 2",
+      title: "Set your preferences",
+      subtitle:
+          "Choose how amounts and dates appear. You can change both later "
+          "in Settings.",
+      footer: MyButton(
+        buttonText: "Continue",
+        onTap: () => Constant.navigateToRoute(context, Routes.onboardingBudget),
+      ),
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            children: [
+              _PreferenceRow(
+                iconPath: R.icons.currencyChangeIcon,
+                label: "Currency",
+                value: settings.currency.label,
+                onTap: () => pickCurrency(context),
+              ),
+              Divider(
+                height: 1,
+                indent: FetchPixels.getPixelWidth(68),
+                color: R.colors.lightGreyColor,
+              ),
+              _PreferenceRow(
+                iconPath: R.icons.clockIcon,
+                label: "Date format",
+                value: settings.dateFormat.label,
+                onTap: () => pickDateFormat(context),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A tappable "label ... value >" line inside the preferences card.
+class _PreferenceRow extends StatelessWidget {
+  const _PreferenceRow({
+    required this.iconPath,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
+  final String iconPath;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final chip = FetchPixels.getPixelWidth(40);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 64),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: FetchPixels.getPixelWidth(14),
+            vertical: FetchPixels.getPixelHeight(12),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: chip,
+                height: chip,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: R.colors.primaryColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(chip * 0.3),
+                ),
+                child: SvgPicture.asset(
+                  iconPath,
+                  height: chip * 0.45,
+                  colorFilter: ColorFilter.mode(
+                    R.colors.primaryColor,
+                    BlendMode.srcIn,
                   ),
                 ),
               ),
-            ),
+              getHorSpace(14),
+              simpleText(
+                label,
+                style: R.textStyle.semiBoldInter().copyWith(fontSize: 15),
+              ),
+              getHorSpace(8),
+              Expanded(
+                child: simpleText(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: R.textStyle.mediumInter().copyWith(
+                    fontSize: 14,
+                    color: R.colors.dimTextColor,
+                  ),
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: R.colors.dimTextColor),
+            ],
           ),
         ),
       ),
