@@ -206,9 +206,12 @@ class AuthProvider with ChangeNotifier {
     }
   });
 
+  /// Signs out. The account switch runs first, while still signed in, so the
+  /// cloud backup can flush pending changes; the backend rejects uploads once
+  /// the user is signed out.
   Future<void> signOut() => _run(() async {
-    await _authRepository.signOut();
     await _applyUser(null);
+    await _authRepository.signOut();
   });
 
   /// Shared loading / error bookkeeping for every auth action.
