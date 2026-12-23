@@ -162,7 +162,7 @@ class _SignInViewState extends State<SignInView> {
                           horizontal: FetchPixels.getPixelWidth(3),
                         ),
                         child: simpleText(
-                          "forget password?",
+                          "Forgot password?",
                           style: R.textStyle.semiBoldInter().copyWith(
                             fontSize: 13,
                             color: R.colors.primaryColor,
