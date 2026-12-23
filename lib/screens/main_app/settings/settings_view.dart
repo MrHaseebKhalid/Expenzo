@@ -2,8 +2,10 @@ import "package:expenzo/base/constant.dart";
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/provider/auth_provider.dart";
+import "package:expenzo/provider/expense_provider.dart";
 import "package:expenzo/provider/settings_provider.dart";
 import "package:expenzo/resources/resources.dart";
+import "package:expenzo/services/expense_export.dart";
 import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_container.dart";
@@ -13,7 +15,8 @@ import "package:flutter/material.dart";
 import "package:flutter_svg/svg.dart";
 import "package:provider/provider.dart";
 
-/// App preferences (currency, date format), account settings and logout.
+/// App preferences (currency, date format), data export, account settings
+/// and logout.
 class SettingsView extends StatefulWidget {
   const SettingsView({super.key});
 
@@ -22,6 +25,27 @@ class SettingsView extends StatefulWidget {
 }
 
 class _SettingsViewState extends State<SettingsView> {
+  Future<void> _exportExpenses() async {
+    final transactions = context.read<ExpenseProvider>().transactions;
+    final currency = context.read<SettingsProvider>().currency;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final shared = await ExpenseExport.share(transactions, currency);
+      if (!shared) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text("There are no expenses to export yet")),
+        );
+      }
+    } catch (_) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: const Text("Couldn't export your expenses"),
+          backgroundColor: R.colors.redColor,
+        ),
+      );
+    }
+  }
+
   Future<void> _confirmLogout() async {
     final shouldLogout = await showConfirmDialog(
       context: context,
@@ -157,6 +181,12 @@ class _SettingsViewState extends State<SettingsView> {
                     value: settings.dateFormat.label,
                     showChevron: true,
                     onTap: () => pickDateFormat(context),
+                  ),
+                  _buildSettingTile(
+                    svgIconPath: R.icons.financeDetailsIcon,
+                    title: "Export expenses (CSV)",
+                    showChevron: true,
+                    onTap: _exportExpenses,
                   ),
                   _buildSettingTile(
                     svgIconPath: R.icons.accountSettingsIcon,
