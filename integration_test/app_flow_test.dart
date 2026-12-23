@@ -93,4 +93,53 @@ void main() {
     expect(find.text(r'$1,500'), findsWidgets);
     expect(find.text(r'$12.50'), findsWidgets);
   });
+
+  testWidgets('accounts are kept apart, and signing back in restores data', (
+    tester,
+  ) async {
+    await runExpenzo(allowFirebase: false);
+    await waitFor(tester, find.text('Total Budget'));
+
+    Future<void> signOut() async {
+      await tapOn(tester, find.bySemanticsLabel('Profile'));
+      await tapOn(tester, find.text('Settings'));
+      await tapOn(tester, find.text('Logout'));
+      await tapOn(tester, find.text('Logout')); // confirm in the dialog
+      await waitFor(tester, find.text('Get Started'));
+    }
+
+    // A second person on the same phone starts empty.
+    await signOut();
+    await tapOn(tester, find.text('Get Started'));
+    await waitFor(tester, find.text('Create your account'));
+    await typeInto(tester, 0, 'Second Person');
+    await typeInto(tester, 1, 'second@expenzo.test');
+    await typeInto(tester, 2, 'another123');
+    await typeInto(tester, 3, 'another123');
+    await hideKeyboard(tester);
+    await tapOn(tester, find.text('Create account'));
+    await waitFor(tester, find.text('Set your preferences'));
+    await tapOn(tester, find.text('Continue'));
+    await tapOn(tester, find.text('Skip for now'));
+    await tapOn(tester, find.text('Start tracking'));
+    await waitFor(tester, find.text('Total Budget'));
+    expect(find.text(r'$12.50'), findsNothing);
+    expect(find.text(r'$1,500'), findsNothing);
+
+    // The first account signs back in to its own data.
+    await signOut();
+    await tapOn(tester, find.text('Get Started'));
+    await tapOn(
+      tester,
+      find.textContaining('Already have an account', findRichText: true),
+    );
+    await waitFor(tester, find.text('Welcome back'));
+    await typeInto(tester, 0, 'e2e@expenzo.test');
+    await typeInto(tester, 1, 'secret123');
+    await hideKeyboard(tester);
+    await tapOn(tester, find.text('Sign in'));
+    await waitFor(tester, find.text('Total Budget'));
+    expect(find.text(r'$1,500'), findsWidgets);
+    expect(find.text(r'$12.50'), findsWidgets);
+  });
 }
