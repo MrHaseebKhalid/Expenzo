@@ -66,15 +66,25 @@ Goal: a clean, testable core that every later phase builds on.
 - Automatic cloud backup of each user's data to Cloud Firestore, restored on
   a new device, and deleted with the account.
 
-## Phase 5 — Quality & release prep ⏳
+## Phase 5 — Quality & release prep ✅
 
-- Unit and widget tests for providers, formatting, session handling and the
-  main flows; CI on every pull request.
-- Release configuration: application ID, versioning, release signing through
-  `key.properties`, shrinking.
+- Unit and widget tests for providers, formatting, session handling,
+  notifications, export and cloud sync; CI (format, analyze, test) on every
+  pull request.
+- Release configuration: application ID `com.mrhaseebkhalid.expenzo`,
+  versioning from `pubspec.yaml`, release signing through `key.properties`
+  or CI secrets.
+- Draft privacy policy and account deletion page for the Play listing.
 - `docs/SETUP.md` with every step that needs the owner's own accounts
   (Firebase console, signing key, Play Console).
 - A downloadable APK attached to a GitHub Release.
+
+## What's left: publishing
+
+Development is complete. Publishing needs the owner's accounts and keys; the
+steps are in [SETUP.md](SETUP.md): create the upload key, host the privacy
+policy and deletion page, fill in the Play Console listing and Data safety
+form, and run the 14-day closed test.
 
 ## Later (post-launch)
 
