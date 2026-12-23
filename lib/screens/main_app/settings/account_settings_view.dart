@@ -23,7 +23,8 @@ class AccountSettingsView extends StatelessWidget {
       title: "Delete account?",
       message:
           "Your account and every expense, budget and reminder in it will be "
-          "permanently deleted. This can't be undone.",
+          "permanently deleted from this phone and from the cloud backup. "
+          "This can't be undone.",
       confirmLabel: "Continue",
       destructive: true,
     );

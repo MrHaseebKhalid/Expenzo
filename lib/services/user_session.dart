@@ -36,6 +36,12 @@ class UserSession {
   /// Mirrors the account to the cloud; `null` without Firebase.
   final CloudSync? _cloudSync;
 
+  /// Erases account [uid]'s cloud backup, just before the account itself
+  /// is deleted (afterwards the security rules no longer allow it).
+  Future<void> deleteCloudData(String uid) async {
+    await _cloudSync?.deleteBackup(uid);
+  }
+
   /// Erases account [uid]'s local data once the backend deleted it.
   Future<void> deleteAccountData(String uid) async {
     _expenses.clear();
