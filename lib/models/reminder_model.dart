@@ -93,7 +93,7 @@ class Reminder {
         orElse: () => ReminderStatus.pending,
       ),
       finalDate: DateTime.parse(json['finalDate'] as String),
-      daysLeft: json['daysLeft'] as int,
+      daysLeft: (json['daysLeft'] as num).toInt(),
       category: json['category'] as String,
       description: json['description'] as String?,
       amount: (json['amount'] as num?)?.toDouble(),

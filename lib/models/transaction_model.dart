@@ -61,7 +61,7 @@ class Transaction {
       title: json['title'] as String,
       category: json['category'] as String,
       date: DateTime.parse(json['date'] as String),
-      amount: json['amount'] as double,
+      amount: (json['amount'] as num).toDouble(),
       paymentMethod: json['paymentMethod'] as String,
       description: json['description'] as String?,
       status: TransactionStatus.values.firstWhere(
