@@ -21,14 +21,21 @@ import 'package:expenzo/utils/routes.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-void main() async {
+void main() => runExpenzo();
+
+/// Starts the app.
+///
+/// [allowFirebase] is true in production. Integration tests pass false to
+/// run the whole app on the on-device backend, where new accounts are
+/// verified immediately, so they can drive every screen without an inbox.
+Future<void> runExpenzo({bool allowFirebase = true}) async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await HiveService.initialize();
 
   // Firebase is the production backend. When it is not configured for this
   // platform the app keeps working with accounts stored on the device.
-  final firebaseReady = await FirebaseService.initialize();
+  final firebaseReady = allowFirebase && await FirebaseService.initialize();
   final AuthRepository authRepository = firebaseReady
       ? FirebaseAuthRepository()
       : OfflineAuthRepository(HiveService.instance.accounts);
