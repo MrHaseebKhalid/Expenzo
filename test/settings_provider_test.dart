@@ -33,6 +33,8 @@ void main() {
         dateFormat: AppDateFormat.yearMonthDay,
         onboardingComplete: true,
         reminderTime: const TimeOfDay(hour: 20, minute: 30),
+        reminderLead: ReminderLead.threeDaysBefore,
+        budgetAlert: BudgetAlert.exceeded,
       ),
     );
 
@@ -44,6 +46,8 @@ void main() {
       reloaded.settings.reminderTime,
       const TimeOfDay(hour: 20, minute: 30),
     );
+    expect(reloaded.settings.reminderLead, ReminderLead.threeDaysBefore);
+    expect(reloaded.settings.budgetAlert, BudgetAlert.exceeded);
   });
 
   test('clear restores defaults without deleting stored values', () async {

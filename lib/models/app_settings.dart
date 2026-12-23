@@ -43,6 +43,40 @@ enum AppDateFormat {
   );
 }
 
+/// How long before a reminder's due date its notification fires.
+enum ReminderLead {
+  onDueDate(0, 'On the due date'),
+  oneDayBefore(1, '1 day before'),
+  threeDaysBefore(3, '3 days before');
+
+  const ReminderLead(this.days, this.label);
+
+  final int days;
+  final String label;
+
+  static ReminderLead fromDays(int? days) => values.firstWhere(
+    (l) => l.days == days,
+    orElse: () => ReminderLead.oneDayBefore,
+  );
+}
+
+/// When adding an expense should warn that a monthly budget is running out.
+enum BudgetAlert {
+  off(null, 'Off'),
+  at75(0.75, 'When 75% is used'),
+  at90(0.9, 'When 90% is used'),
+  exceeded(1.0, 'When exceeded');
+
+  const BudgetAlert(this.threshold, this.label);
+
+  /// Share of the budget (0–1) that triggers the alert; `null` when off.
+  final double? threshold;
+  final String label;
+
+  static BudgetAlert fromName(String? name) =>
+      values.firstWhere((a) => a.name == name, orElse: () => BudgetAlert.at90);
+}
+
 /// Every per-account preference, persisted by `SettingsProvider`.
 @immutable
 class AppSettings {
@@ -52,26 +86,22 @@ class AppSettings {
   /// True once the account finished the first-run preferences/budget flow.
   final bool onboardingComplete;
 
-  // Notification preferences.
+  /// Master switch for every notification the app schedules.
   final bool notificationsEnabled;
-  final bool inAppNotificationsEnabled;
-  final bool productUpdatesEnabled;
+
+  /// Time of day reminder notifications are delivered.
   final TimeOfDay reminderTime;
-  final String reminderFrequency;
-  final String budgetAlert;
-  final String expenseAlert;
+  final ReminderLead reminderLead;
+  final BudgetAlert budgetAlert;
 
   const AppSettings({
     this.currency = AppCurrency.usd,
     this.dateFormat = AppDateFormat.dayMonthYear,
     this.onboardingComplete = false,
     this.notificationsEnabled = true,
-    this.inAppNotificationsEnabled = true,
-    this.productUpdatesEnabled = false,
     this.reminderTime = const TimeOfDay(hour: 11, minute: 0),
-    this.reminderFrequency = 'Daily (Default)',
-    this.budgetAlert = 'When 90% Full',
-    this.expenseAlert = 'When near exceeding',
+    this.reminderLead = ReminderLead.oneDayBefore,
+    this.budgetAlert = BudgetAlert.at90,
   });
 
   AppSettings copyWith({
@@ -79,26 +109,18 @@ class AppSettings {
     AppDateFormat? dateFormat,
     bool? onboardingComplete,
     bool? notificationsEnabled,
-    bool? inAppNotificationsEnabled,
-    bool? productUpdatesEnabled,
     TimeOfDay? reminderTime,
-    String? reminderFrequency,
-    String? budgetAlert,
-    String? expenseAlert,
+    ReminderLead? reminderLead,
+    BudgetAlert? budgetAlert,
   }) {
     return AppSettings(
       currency: currency ?? this.currency,
       dateFormat: dateFormat ?? this.dateFormat,
       onboardingComplete: onboardingComplete ?? this.onboardingComplete,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
-      inAppNotificationsEnabled:
-          inAppNotificationsEnabled ?? this.inAppNotificationsEnabled,
-      productUpdatesEnabled:
-          productUpdatesEnabled ?? this.productUpdatesEnabled,
       reminderTime: reminderTime ?? this.reminderTime,
-      reminderFrequency: reminderFrequency ?? this.reminderFrequency,
+      reminderLead: reminderLead ?? this.reminderLead,
       budgetAlert: budgetAlert ?? this.budgetAlert,
-      expenseAlert: expenseAlert ?? this.expenseAlert,
     );
   }
 
@@ -108,12 +130,9 @@ class AppSettings {
     'dateFormat': dateFormat.label,
     'onboardingComplete': onboardingComplete,
     'notificationsEnabled': notificationsEnabled,
-    'inAppNotificationsEnabled': inAppNotificationsEnabled,
-    'productUpdatesEnabled': productUpdatesEnabled,
     'reminderMinutes': reminderTime.hour * 60 + reminderTime.minute,
-    'reminderFrequency': reminderFrequency,
-    'budgetAlert': budgetAlert,
-    'expenseAlert': expenseAlert,
+    'reminderLeadDays': reminderLead.days,
+    'budgetAlert': budgetAlert.name,
   };
 
   /// Reads a stored map; missing or malformed keys fall back to defaults.
@@ -133,12 +152,9 @@ class AppSettings {
       dateFormat: AppDateFormat.fromLabel(map['dateFormat'] as String?),
       onboardingComplete: read('onboardingComplete', false),
       notificationsEnabled: read('notificationsEnabled', true),
-      inAppNotificationsEnabled: read('inAppNotificationsEnabled', true),
-      productUpdatesEnabled: read('productUpdatesEnabled', false),
       reminderTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
-      reminderFrequency: read('reminderFrequency', defaults.reminderFrequency),
-      budgetAlert: read('budgetAlert', defaults.budgetAlert),
-      expenseAlert: read('expenseAlert', defaults.expenseAlert),
+      reminderLead: ReminderLead.fromDays(read<int?>('reminderLeadDays', null)),
+      budgetAlert: BudgetAlert.fromName(read<String?>('budgetAlert', null)),
     );
   }
 }
