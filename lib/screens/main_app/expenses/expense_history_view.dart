@@ -141,9 +141,15 @@ class _ExpenseHistoryViewState extends State<ExpenseHistoryView> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      simpleText(
-                        "According to the sub category\nbudget",
-                        style: R.textStyle.boldInter().copyWith(fontSize: 16),
+                      // Flexible lets the title wrap instead of pushing
+                      // the period filter off narrow screens.
+                      Flexible(
+                        child: simpleText(
+                          "By category budget",
+                          style: R.textStyle.boldInter().copyWith(
+                            fontSize: 16,
+                          ),
+                        ),
                       ),
                       InkWell(
                         borderRadius: BorderRadius.circular(8),
@@ -212,6 +218,7 @@ class _ExpenseHistoryViewState extends State<ExpenseHistoryView> {
                           Constant.navigateToRoute(
                             context,
                             Routes.expenseDetails,
+                            arguments: category,
                           );
                         },
                       );

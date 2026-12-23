@@ -1,166 +1,81 @@
+import "package:expenzo/base/constant.dart";
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
+import "package:expenzo/models/expense_model.dart";
+import "package:expenzo/models/transaction_model.dart";
+import "package:expenzo/provider/budget_provider.dart";
+import "package:expenzo/provider/expense_provider.dart";
+import "package:expenzo/provider/settings_provider.dart";
 import "package:expenzo/resources/resources.dart";
+import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_container.dart";
+import "package:expenzo/widgets/selection_bottom_sheet.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/svg.dart";
+import "package:provider/provider.dart";
 
-class ExpenseDetailsView extends StatelessWidget {
+/// Spending for one category: progress against its budget, its share of all
+/// spending, and its transactions for the selected period.
+///
+/// Receives the [ExpenseCategory] as its route argument (Food by default).
+class ExpenseDetailsView extends StatefulWidget {
   const ExpenseDetailsView({super.key});
 
-  Widget _buildBudgetCard({
-    required String label,
-    required String subtitle,
-    required double progress,
-    required List<BudgetDetail> details,
-  }) {
-    return MyContainer(
-      padding: EdgeInsets.symmetric(
-        horizontal: FetchPixels.getPixelWidth(20),
-        vertical: FetchPixels.getPixelHeight(25),
-      ),
-      margin: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox(
-                width: FetchPixels.getPixelWidth(120),
-                height: FetchPixels.getPixelHeight(120),
-                child: CircularProgressIndicator(
-                  value: progress,
-                  strokeWidth: 10,
-                  strokeCap: StrokeCap.round,
-                  backgroundColor: R.colors.lightGreyColor,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    R.colors.primaryColor,
-                  ),
-                ),
-              ),
-              simpleText(
-                "${(progress * 100).toInt()}%",
-                style: R.textStyle.boldInter().copyWith(
-                  fontSize: 18,
-                  color: R.colors.textColor,
-                ),
-              ),
-            ],
-          ),
-          getVerSpace(15),
-          simpleText(
-            label,
-            style: R.textStyle.boldInter().copyWith(
-              fontSize: 20,
-              color: R.colors.primaryColor,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          getVerSpace(20),
-          ...details.map((detail) {
-            return Padding(
-              padding: EdgeInsets.only(bottom: FetchPixels.getPixelHeight(12)),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  simpleText(
-                    detail.label,
-                    style: R.textStyle.mediumInter().copyWith(fontSize: 14),
-                  ),
-                  simpleText(
-                    detail.value,
-                    style: R.textStyle.boldInter().copyWith(
-                      fontSize: 14,
-                      color: detail.color,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-        ],
-      ),
+  @override
+  State<ExpenseDetailsView> createState() => _ExpenseDetailsViewState();
+}
+
+class _ExpenseDetailsViewState extends State<ExpenseDetailsView> {
+  String _period = "This month";
+
+  Future<void> _pickPeriod() async {
+    final picked = await showSelectionBottomSheet<String>(
+      context: context,
+      title: "Select Period",
+      options: ExpenseProvider.periodOptions,
+      selectedValue: _period,
     );
+    if (picked != null && mounted) setState(() => _period = picked);
   }
 
-  Widget _buildTransactionCard({
-    required String title,
-    required String subtitle,
-    required String date,
-    required String amount,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: MyContainer(
-        padding: EdgeInsets.symmetric(
-          horizontal: FetchPixels.getPixelWidth(15),
-          vertical: FetchPixels.getPixelHeight(15),
-        ),
-        margin: EdgeInsets.only(bottom: FetchPixels.getPixelHeight(12)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                simpleText(
-                  title,
-                  style: R.textStyle.boldInter().copyWith(fontSize: 14),
-                ),
-                simpleText(
-                  date,
-                  style: R.textStyle.mediumInter().copyWith(
-                    fontSize: 12,
-                    color: R.colors.dimTextColor,
-                  ),
-                ),
-              ],
-            ),
-            getVerSpace(8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                simpleText(
-                  subtitle,
-                  style: R.textStyle.mediumInter().copyWith(
-                    fontSize: 12,
-                    color: R.colors.dimTextColor,
-                  ),
-                ),
-                Row(
-                  children: [
-                    simpleText(
-                      amount,
-                      style: R.textStyle.boldInter().copyWith(
-                        fontSize: 14,
-                        color: R.colors.redColor,
-                      ),
-                    ),
-                    getHorSpace(5),
-                    SvgPicture.asset(
-                      R.icons.forwardArrowIcon,
-                      width: FetchPixels.getPixelWidth(14),
-                      height: FetchPixels.getPixelHeight(14),
-                      colorFilter: ColorFilter.mode(
-                        R.colors.primaryColor,
-                        BlendMode.srcIn,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+  /// Budget limit for [category] across the months [_period] covers.
+  double _categoryBudget(BudgetProvider budgets, ExpenseCategory category) {
+    final now = DateTime.now();
+    final months = switch (_period) {
+      "Last month" => [DateTime(now.year, now.month - 1)],
+      "Last 3 months" => [
+        for (var i = 0; i < 3; i++) DateTime(now.year, now.month - i),
+      ],
+      _ => [now],
+    };
+    return months.fold(
+      0.0,
+      (sum, month) =>
+          sum +
+          budgets.categoryLimit(
+            BudgetProvider.monthKeyFor(month),
+            category.displayName,
+          ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final category =
+        ModalRoute.of(context)?.settings.arguments as ExpenseCategory? ??
+        ExpenseCategory.food;
+    final expenses = context.watch<ExpenseProvider>();
+    final budgets = context.watch<BudgetProvider>();
+    final settings = context.watch<SettingsProvider>();
+
+    final color = ExpenseProvider.colorForCategory(category);
+    final spent = expenses.categoryTotalsForPeriod(_period)[category] ?? 0.0;
+    final totalSpent = expenses.totalExpensesForPeriod(_period);
+    final budget = _categoryBudget(budgets, category);
+    final transactions = expenses.transactionsForCategory(category, _period);
+    final name = category.displayName;
+
     return Scaffold(
       backgroundColor: R.colors.bgColor,
       body: Column(
@@ -171,175 +86,106 @@ class ExpenseDetailsView extends StatelessWidget {
               left: FetchPixels.getPixelWidth(20),
               bottom: FetchPixels.getPixelHeight(10),
             ),
-            child: MyAppBar1(titleText: "Expense details", titleFontSize: 19),
+            child: MyAppBar1(titleText: "$name expenses", titleFontSize: 19),
           ),
           Expanded(
-            child: SingleChildScrollView(
+            child: ListView(
               padding: EdgeInsets.symmetric(
                 horizontal: FetchPixels.getPixelWidth(20),
                 vertical: FetchPixels.getPixelHeight(20),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  simpleText(
-                    "According to Food Budget",
-                    style: R.textStyle.semiBoldInter().copyWith(fontSize: 16),
-                  ),
-                  getVerSpace(15),
-                  _buildBudgetCard(
-                    label: "Food\nBudget",
-                    subtitle: "",
-                    progress: 0.78,
-                    details: [
-                      BudgetDetail(
-                        label: "Food Budget",
-                        value: "\$230",
-                        color: R.colors.secondaryColor,
-                      ),
-                      BudgetDetail(
-                        label: "Food Expenses",
-                        value: "\$128",
-                        color: R.colors.redColor,
-                      ),
-                      BudgetDetail(
-                        label: "Remaining Budget",
-                        value: "\$128",
-                        color: R.colors.primaryColor,
-                      ),
-                      BudgetDetail(
-                        label: "Percentage",
-                        value: "78%",
-                        color: R.colors.primaryColor,
-                      ),
-                    ],
-                  ),
-                  getVerSpace(25),
-                  simpleText(
-                    "According to Total Budget:",
-                    style: R.textStyle.semiBoldInter().copyWith(fontSize: 16),
-                  ),
-                  getVerSpace(15),
-                  _buildBudgetCard(
-                    label: "Food",
-                    subtitle: "",
-                    progress: 0.78,
-                    details: [
-                      BudgetDetail(
-                        label: "Total Budget",
-                        value: "\$230",
-                        color: R.colors.secondaryColor,
-                      ),
-                      BudgetDetail(
-                        label: "Total Expenses",
-                        value: "\$128",
-                        color: R.colors.redColor,
-                      ),
-                      BudgetDetail(
-                        label: "Food Expenses",
-                        value: "\$128",
-                        color: R.colors.primaryColor,
-                      ),
-                      BudgetDetail(
-                        label: "Percentage",
-                        value: "78%",
-                        color: R.colors.primaryColor,
-                      ),
-                    ],
-                  ),
-                  getVerSpace(25),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      simpleText(
-                        "Food Transactions",
-                        style: R.textStyle.boldInter().copyWith(fontSize: 18),
-                      ),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.filter_list,
-                            size: FetchPixels.getPixelHeight(20),
-                            color: R.colors.primaryColor,
-                          ),
-                          getHorSpace(5),
-                          simpleText(
-                            "Filters",
-                            style: R.textStyle.semiBoldInter().copyWith(
-                              fontSize: 14,
-                              color: R.colors.primaryColor,
-                            ),
-                          ),
-                          getHorSpace(8),
-                          SvgPicture.asset(
-                            R.icons.downArrowIcon,
-                            width: FetchPixels.getPixelWidth(8),
-                            height: FetchPixels.getPixelHeight(8),
-                            colorFilter: ColorFilter.mode(
-                              R.colors.primaryColor,
-                              BlendMode.srcIn,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  getVerSpace(20),
-                  simpleText(
-                    "Recents",
-                    style: R.textStyle.mediumInter().copyWith(
-                      fontSize: 14,
-                      color: R.colors.dimTextColor,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    simpleText(
+                      "Against $name budget",
+                      style: R.textStyle.semiBoldInter().copyWith(fontSize: 16),
                     ),
-                  ),
-                  getVerSpace(15),
-                  _buildTransactionCard(
-                    title: "March Electricity bill",
-                    subtitle: "Share in Total expense: 2%",
-                    date: "23-04-25",
-                    amount: "\$12.45",
-                    onTap: () {},
-                  ),
-                  _buildTransactionCard(
-                    title: "McDonald's Pizza",
-                    subtitle: "Share in Total expense: 4%",
-                    date: "23-04-25",
-                    amount: "\$25.00",
-                    onTap: () {},
-                  ),
-                  getVerSpace(20),
-                  simpleText(
-                    "Yesterday",
-                    style: R.textStyle.mediumInter().copyWith(
-                      fontSize: 14,
-                      color: R.colors.dimTextColor,
+                    _PeriodButton(label: _period, onTap: _pickPeriod),
+                  ],
+                ),
+                getVerSpace(15),
+                _ProgressCard(
+                  label: "$name budget",
+                  color: color,
+                  progress: budget > 0 ? spent / budget : null,
+                  emptyLabel: "No budget",
+                  rows: [
+                    _DetailRow(
+                      "Budget",
+                      settings.formatMoney(budget),
+                      R.colors.secondaryColor,
                     ),
-                  ),
-                  getVerSpace(15),
-                  _buildTransactionCard(
-                    title: "Travel to San Francisco",
-                    subtitle: "Share in Total expense: 15%",
-                    date: "22-04-25",
-                    amount: "\$85.00",
-                    onTap: () {},
-                  ),
-                  _buildTransactionCard(
-                    title: "March Wifi bill",
-                    subtitle: "Share in Total expense: 10%",
-                    date: "22-04-25",
-                    amount: "\$60.00",
-                    onTap: () {},
-                  ),
-                  _buildTransactionCard(
-                    title: "Shopping at Amazon",
-                    subtitle: "Share in Total expense: 20%",
-                    date: "22-04-25",
-                    amount: "\$120.50",
-                    onTap: () {},
-                  ),
-                  getVerSpace(30),
-                ],
-              ),
+                    _DetailRow(
+                      "Spent",
+                      settings.formatMoney(spent),
+                      R.colors.redColor,
+                    ),
+                    _DetailRow(
+                      budget - spent >= 0 ? "Remaining" : "Over budget by",
+                      settings.formatMoney((budget - spent).abs()),
+                      budget - spent >= 0
+                          ? R.colors.primaryColor
+                          : R.colors.redColor,
+                    ),
+                  ],
+                ),
+                getVerSpace(25),
+                simpleText(
+                  "Share of all spending",
+                  style: R.textStyle.semiBoldInter().copyWith(fontSize: 16),
+                ),
+                getVerSpace(15),
+                _ProgressCard(
+                  label: name,
+                  color: color,
+                  progress: totalSpent > 0 ? spent / totalSpent : null,
+                  emptyLabel: "No spending",
+                  rows: [
+                    _DetailRow(
+                      "All expenses",
+                      settings.formatMoney(totalSpent),
+                      R.colors.redColor,
+                    ),
+                    _DetailRow(
+                      "$name expenses",
+                      settings.formatMoney(spent),
+                      color,
+                    ),
+                  ],
+                ),
+                getVerSpace(25),
+                simpleText(
+                  "$name transactions",
+                  style: R.textStyle.boldInter().copyWith(fontSize: 18),
+                ),
+                getVerSpace(15),
+                if (transactions.isEmpty)
+                  MyContainer(
+                    margin: EdgeInsets.zero,
+                    padding: EdgeInsets.all(FetchPixels.getPixelWidth(20)),
+                    child: simpleText(
+                      "No $name expenses for ${_period.toLowerCase()}.",
+                      style: R.textStyle.mediumInter().copyWith(
+                        fontSize: 13,
+                        color: R.colors.dimTextColor,
+                      ),
+                    ),
+                  )
+                else
+                  for (final tx in transactions)
+                    _TransactionCard(
+                      transaction: tx,
+                      share: spent > 0 ? tx.amount / spent : 0,
+                      onTap: () => Constant.navigateToRoute(
+                        context,
+                        Routes.transactionDetails,
+                        arguments: tx,
+                      ),
+                    ),
+                getVerSpace(20),
+              ],
             ),
           ),
         ],
@@ -348,10 +194,218 @@ class ExpenseDetailsView extends StatelessWidget {
   }
 }
 
-class BudgetDetail {
+class _PeriodButton extends StatelessWidget {
+  const _PeriodButton({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        child: Row(
+          children: [
+            Icon(
+              Icons.filter_list,
+              size: FetchPixels.getPixelHeight(20),
+              color: R.colors.primaryColor,
+            ),
+            getHorSpace(5),
+            simpleText(
+              label,
+              style: R.textStyle.semiBoldInter().copyWith(
+                fontSize: 13,
+                color: R.colors.primaryColor,
+              ),
+            ),
+            getHorSpace(6),
+            SvgPicture.asset(
+              R.icons.downArrowIcon,
+              width: FetchPixels.getPixelWidth(8),
+              height: FetchPixels.getPixelHeight(8),
+              colorFilter: ColorFilter.mode(
+                R.colors.primaryColor,
+                BlendMode.srcIn,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A label/value pair inside a [_ProgressCard].
+class _DetailRow {
   final String label;
   final String value;
   final Color color;
 
-  BudgetDetail({required this.label, required this.value, required this.color});
+  const _DetailRow(this.label, this.value, this.color);
+}
+
+/// Card with a circular percentage and a list of figures below it.
+class _ProgressCard extends StatelessWidget {
+  const _ProgressCard({
+    required this.label,
+    required this.color,
+    required this.progress,
+    required this.emptyLabel,
+    required this.rows,
+  });
+
+  final String label;
+  final Color color;
+
+  /// Ratio to show (may exceed 1 when over budget), or `null` for no data.
+  final double? progress;
+
+  /// Shown inside the circle when [progress] is `null`.
+  final String emptyLabel;
+  final List<_DetailRow> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final ratio = progress;
+    final overLimit = ratio != null && ratio > 1;
+    return MyContainer(
+      padding: EdgeInsets.symmetric(
+        horizontal: FetchPixels.getPixelWidth(20),
+        vertical: FetchPixels.getPixelHeight(25),
+      ),
+      margin: EdgeInsets.zero,
+      child: Column(
+        children: [
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              SizedBox(
+                width: FetchPixels.getPixelWidth(120),
+                height: FetchPixels.getPixelWidth(120),
+                child: CircularProgressIndicator(
+                  value: (ratio ?? 0).clamp(0.0, 1.0),
+                  strokeWidth: 10,
+                  strokeCap: StrokeCap.round,
+                  backgroundColor: R.colors.lightGreyColor,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    overLimit ? R.colors.redColor : color,
+                  ),
+                ),
+              ),
+              simpleText(
+                ratio == null ? emptyLabel : "${(ratio * 100).round()}%",
+                style: R.textStyle.boldInter().copyWith(
+                  fontSize: ratio == null ? 13 : 18,
+                  color: overLimit ? R.colors.redColor : R.colors.textColor,
+                ),
+              ),
+            ],
+          ),
+          getVerSpace(15),
+          simpleText(
+            label,
+            style: R.textStyle.boldInter().copyWith(fontSize: 20, color: color),
+            textAlign: TextAlign.center,
+          ),
+          getVerSpace(20),
+          for (final row in rows)
+            Padding(
+              padding: EdgeInsets.only(bottom: FetchPixels.getPixelHeight(12)),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  simpleText(
+                    row.label,
+                    style: R.textStyle.mediumInter().copyWith(fontSize: 14),
+                  ),
+                  simpleText(
+                    row.value,
+                    style: R.textStyle.boldInter().copyWith(
+                      fontSize: 14,
+                      color: row.color,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TransactionCard extends StatelessWidget {
+  const _TransactionCard({
+    required this.transaction,
+    required this.share,
+    required this.onTap,
+  });
+
+  final Transaction transaction;
+
+  /// This transaction's share of the category's spending (0–1).
+  final double share;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: MyContainer(
+        padding: EdgeInsets.symmetric(
+          horizontal: FetchPixels.getPixelWidth(15),
+          vertical: FetchPixels.getPixelHeight(15),
+        ),
+        margin: EdgeInsets.only(bottom: FetchPixels.getPixelHeight(12)),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  simpleText(
+                    transaction.title,
+                    style: R.textStyle.boldInter().copyWith(fontSize: 14),
+                  ),
+                  getVerSpace(6),
+                  simpleText(
+                    "${(share * 100).round()}% of category · "
+                    "${transaction.paymentMethod}",
+                    style: R.textStyle.mediumInter().copyWith(
+                      fontSize: 12,
+                      color: R.colors.dimTextColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                simpleText(
+                  context.money(transaction.amount),
+                  style: R.textStyle.boldInter().copyWith(
+                    fontSize: 14,
+                    color: R.colors.redColor,
+                  ),
+                ),
+                getVerSpace(6),
+                simpleText(
+                  context.date(transaction.date),
+                  style: R.textStyle.mediumInter().copyWith(
+                    fontSize: 12,
+                    color: R.colors.dimTextColor,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
