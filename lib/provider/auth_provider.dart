@@ -67,9 +67,28 @@ class AuthProvider with ChangeNotifier {
 
   String get userEmail => _user?.email ?? 'Not signed in';
 
-  AuthProvider({required AuthRepository authRepository})
-    : _authRepository = authRepository {
-    _authSubscription = _authRepository.authStateChanges().listen(_setUser);
+  AuthProvider({
+    required AuthRepository authRepository,
+    Future<void> Function(AppUser? user)? onAccountChanged,
+  }) : _authRepository = authRepository,
+       _onAccountChanged = onAccountChanged {
+    _authSubscription = _authRepository.authStateChanges().listen(_applyUser);
+  }
+
+  /// Called before the UI learns about a different account (sign-in, sign-out
+  /// or switch), so that account's data is ready when screens rebuild.
+  final Future<void> Function(AppUser? user)? _onAccountChanged;
+
+  /// Serializes account updates: stream events and explicit sign-in results
+  /// can arrive close together and must be applied in order.
+  Future<void> _pendingUpdate = Future.value();
+
+  Future<void> _applyUser(AppUser? user) {
+    return _pendingUpdate = _pendingUpdate.then((_) async {
+      final accountChanged = !_isInitialized || user?.uid != _user?.uid;
+      if (accountChanged) await _onAccountChanged?.call(user);
+      _setUser(user);
+    });
   }
 
   /// Single place where the account (and the derived [AccountState]) changes.
@@ -170,7 +189,7 @@ class AuthProvider with ChangeNotifier {
         password: password,
         displayName: displayName?.trim() ?? '',
       );
-      _setUser(user);
+      await _applyUser(user);
     });
   }
 
@@ -183,7 +202,7 @@ class AuthProvider with ChangeNotifier {
         email: email,
         password: password,
       );
-      _setUser(user);
+      await _applyUser(user);
     });
   }
 
@@ -195,17 +214,17 @@ class AuthProvider with ChangeNotifier {
 
   /// Pulls fresh account data (verification flag, display name).
   Future<void> reloadUser() => _run(() async {
-    _setUser(await _authRepository.reload());
+    await _applyUser(await _authRepository.reload());
   });
 
   Future<void> updateDisplayName(String displayName) => _run(() async {
     await _authRepository.updateDisplayName(displayName);
-    _setUser(_authRepository.currentUser);
+    await _applyUser(_authRepository.currentUser);
   });
 
   Future<void> signOut() => _run(() async {
     await _authRepository.signOut();
-    _setUser(null);
+    await _applyUser(null);
   });
 
   /// Shared loading / error bookkeeping for every auth action.

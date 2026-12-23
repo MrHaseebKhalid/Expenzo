@@ -34,6 +34,13 @@ class ExpenseProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Forgets the signed-out account's data without touching storage.
+  void clear() {
+    _expenses = [];
+    _transactions = [];
+    notifyListeners();
+  }
+
   /// Parses a category label (e.g., "Food") into [ExpenseCategory].
   static ExpenseCategory categoryFromName(String name) {
     final normalized = name.trim().toLowerCase();

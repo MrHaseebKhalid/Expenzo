@@ -20,6 +20,12 @@ class ReminderProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Forgets the signed-out account's reminders without touching storage.
+  void clear() {
+    _reminders = [];
+    notifyListeners();
+  }
+
   /// Computes whole-day difference from today to [finalDate].
   static int calculateDaysLeft(DateTime finalDate, {DateTime? now}) {
     final current = now ?? DateTime.now();

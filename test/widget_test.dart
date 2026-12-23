@@ -1,9 +1,5 @@
 import 'dart:io';
 
-import 'package:expenzo/models/adapters/budget_adapter.dart';
-import 'package:expenzo/models/adapters/expense_adapter.dart';
-import 'package:expenzo/models/adapters/reminder_adapter.dart';
-import 'package:expenzo/models/adapters/transaction_adapter.dart';
 import 'package:expenzo/models/budget_model.dart';
 import 'package:expenzo/models/expense_model.dart';
 import 'package:expenzo/models/reminder_model.dart';
@@ -23,24 +19,13 @@ void main() {
   setUpAll(() async {
     tempDir = Directory.systemTemp.createTempSync('expenzo_hive_test_');
     Hive.init(tempDir.path);
-    Hive.registerAdapter(HiveExpenseAdapter());
-    Hive.registerAdapter(HiveBudgetAdapter());
-    Hive.registerAdapter(HiveBudgetCategoryAdapter());
-    Hive.registerAdapter(HiveTransactionAdapter());
-    Hive.registerAdapter(HiveReminderAdapter());
-
-    await Hive.openBox(HiveService.expensesBox);
-    await Hive.openBox(HiveService.budgetsBox);
-    await Hive.openBox(HiveService.userSettingsBox);
-    await Hive.openBox(HiveService.offlineCacheBox);
-    await Hive.openBox(HiveService.transactionsBox);
-    await Hive.openBox(HiveService.categoriesBox);
-    await Hive.openBox(HiveService.remindersBox);
-    await Hive.openBox(HiveService.usersBox);
+    HiveService.registerAdapters();
+    await Hive.openBox(HiveService.accountsBox);
+    await HiveService.instance.openUserScope('test-user');
   });
 
   setUp(() async {
-    await HiveService.instance.clearAllBoxes();
+    await HiveService.instance.clearUserData();
   });
 
   tearDownAll(() async {

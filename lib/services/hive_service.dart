@@ -1,101 +1,170 @@
-import "package:expenzo/utils/logger.dart";
+import 'package:expenzo/utils/logger.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import '../models/adapters/expense_adapter.dart';
-import '../models/adapters/budget_adapter.dart';
-import '../models/adapters/transaction_adapter.dart';
-import '../models/adapters/reminder_adapter.dart';
 
-/// Hive Service
+import '../models/adapters/budget_adapter.dart';
+import '../models/adapters/expense_adapter.dart';
+import '../models/adapters/reminder_adapter.dart';
+import '../models/adapters/transaction_adapter.dart';
+
+/// Owns every Hive box the app uses.
 ///
-/// Handles Hive initialization and management of local storage boxes
+/// Data is split into two scopes:
+/// * **Device scope** – boxes shared by every account on the device, such as
+///   [accountsBox] used by the offline auth backend.
+/// * **User scope** – one set of boxes per signed-in account (expenses,
+///   budgets, transactions, reminders, settings). Box names are suffixed with
+///   the account id, so two accounts on one phone never see each other's
+///   data. [openUserScope] / [closeUserScope] switch between accounts.
 class HiveService {
   static HiveService? _instance;
   static HiveService get instance => _instance ??= HiveService._();
 
   HiveService._();
 
-  // Box names
+  // Device-scoped box names.
+  /// Accounts created by the offline auth backend.
+  static const String accountsBox = 'users';
+
+  // User-scoped base names (suffixed with the account id on disk).
   static const String expensesBox = 'expenses';
   static const String budgetsBox = 'budgets';
-  static const String userSettingsBox = 'user_settings';
-  static const String offlineCacheBox = 'offline_cache';
   static const String transactionsBox = 'transactions';
-  static const String categoriesBox = 'categories';
   static const String remindersBox = 'reminders';
-  static const String usersBox = 'users';
+  static const String settingsBox = 'user_settings';
 
-  /// Initialize Hive
-  ///
-  /// Must be called before using any Hive boxes
+  static const List<String> _userBoxNames = [
+    expensesBox,
+    budgetsBox,
+    transactionsBox,
+    remindersBox,
+    settingsBox,
+  ];
+
+  /// Boxes earlier builds opened but never used; removed during migration.
+  static const List<String> _obsoleteBoxNames = ['offline_cache', 'categories'];
+
+  /// Records which account inherited the pre-1.0 single-user boxes.
+  static const String _legacyOwnerKey = '__legacy_data_owner__';
+
+  /// Id of the account whose boxes are open, or `null` when signed out.
+  String? _scope;
+  String? get currentScope => _scope;
+  bool get hasUserScope => _scope != null;
+
+  /// Initializes Hive for Flutter, registers adapters and opens device boxes.
   static Future<void> initialize() async {
-    try {
-      // Initialize Hive
-      await Hive.initFlutter();
+    await Hive.initFlutter();
+    registerAdapters();
+    await Hive.openBox(accountsBox);
+    AppLogger.d('Hive initialized');
+  }
 
-      // Register TypeAdapters
-      Hive.registerAdapter(HiveExpenseAdapter());
-      Hive.registerAdapter(HiveBudgetAdapter());
-      Hive.registerAdapter(HiveBudgetCategoryAdapter());
-      Hive.registerAdapter(HiveTransactionAdapter());
-      Hive.registerAdapter(HiveReminderAdapter());
+  /// Registers every TypeAdapter. Safe to call more than once (tests).
+  static void registerAdapters() {
+    void register<T>(TypeAdapter<T> adapter) {
+      if (!Hive.isAdapterRegistered(adapter.typeId)) {
+        Hive.registerAdapter<T>(adapter);
+      }
+    }
 
-      // Open boxes
-      await Hive.openBox(expensesBox);
-      await Hive.openBox(budgetsBox);
-      await Hive.openBox(userSettingsBox);
-      await Hive.openBox(offlineCacheBox);
-      await Hive.openBox(transactionsBox);
-      await Hive.openBox(categoriesBox);
-      await Hive.openBox(remindersBox);
-      await Hive.openBox(usersBox);
+    register(HiveExpenseAdapter());
+    register(HiveBudgetAdapter());
+    register(HiveBudgetCategoryAdapter());
+    register(HiveTransactionAdapter());
+    register(HiveReminderAdapter());
+  }
 
-      AppLogger.d('Hive initialized successfully');
-    } catch (e) {
-      AppLogger.d('Hive initialization failed: $e');
-      rethrow;
+  /// Opens the boxes of the account [uid], closing any previous account's.
+  ///
+  /// The first account to sign in after upgrading from a single-user build
+  /// inherits the data stored in the old unscoped boxes.
+  Future<void> openUserScope(String uid) async {
+    final scope = _sanitize(uid);
+    if (_scope == scope) return;
+    await closeUserScope();
+
+    for (final name in _userBoxNames) {
+      await Hive.openBox(_scopedName(name, scope));
+    }
+    _scope = scope;
+    await _migrateLegacyData(scope);
+    AppLogger.d('Opened data for account $scope');
+  }
+
+  /// Closes the signed-in account's boxes. Data stays on disk.
+  Future<void> closeUserScope() async {
+    final scope = _scope;
+    if (scope == null) return;
+    _scope = null;
+    for (final name in _userBoxNames) {
+      final boxName = _scopedName(name, scope);
+      if (Hive.isBoxOpen(boxName)) await Hive.box(boxName).close();
     }
   }
 
-  /// Get expenses box
-  Box get expenses => Hive.box(expensesBox);
-
-  /// Get budgets box
-  Box get budgets => Hive.box(budgetsBox);
-
-  /// Get user settings box
-  Box get userSettings => Hive.box(userSettingsBox);
-
-  /// Get offline cache box
-  Box get offlineCache => Hive.box(offlineCacheBox);
-
-  /// Get transactions box
-  Box get transactions => Hive.box(transactionsBox);
-
-  /// Get categories box
-  Box get categories => Hive.box(categoriesBox);
-
-  /// Get reminders box
-  Box get reminders => Hive.box(remindersBox);
-
-  /// Get users box
-  Box get users => Hive.box(usersBox);
-
-  /// Clear all boxes (useful for testing or logout)
-  Future<void> clearAllBoxes() async {
-    await expenses.clear();
-    await budgets.clear();
-    await userSettings.clear();
-    await offlineCache.clear();
-    await transactions.clear();
-    await categories.clear();
-    await reminders.clear();
-    await users.clear();
-    AppLogger.d('All Hive boxes cleared');
+  /// Permanently erases the signed-in account's local data (account deletion).
+  Future<void> deleteUserScope() async {
+    final scope = _scope;
+    if (scope == null) return;
+    await closeUserScope();
+    for (final name in _userBoxNames) {
+      await Hive.deleteBoxFromDisk(_scopedName(name, scope));
+    }
   }
 
-  /// Close all boxes
-  static Future<void> close() async {
-    await Hive.close();
-    AppLogger.d('Hive closed');
+  Box get accounts => Hive.box(accountsBox);
+  Box get expenses => _userBox(expensesBox);
+  Box get budgets => _userBox(budgetsBox);
+  Box get transactions => _userBox(transactionsBox);
+  Box get reminders => _userBox(remindersBox);
+  Box get settings => _userBox(settingsBox);
+
+  /// Empties the signed-in account's boxes (used by tests).
+  Future<void> clearUserData() async {
+    for (final name in _userBoxNames) {
+      await _userBox(name).clear();
+    }
   }
+
+  Box _userBox(String name) {
+    final scope = _scope;
+    if (scope == null) {
+      throw StateError('No account is signed in; "$name" is unavailable.');
+    }
+    return Hive.box(_scopedName(name, scope));
+  }
+
+  /// Moves data from the unscoped boxes of earlier builds into [scope], once.
+  Future<void> _migrateLegacyData(String scope) async {
+    final accounts = this.accounts;
+    if (accounts.containsKey(_legacyOwnerKey)) return;
+
+    var migrated = 0;
+    for (final name in _userBoxNames) {
+      if (!await Hive.boxExists(name)) continue;
+      final legacy = await Hive.openBox(name);
+      final target = Hive.box(_scopedName(name, scope));
+      for (final key in legacy.keys) {
+        if (!target.containsKey(key)) {
+          await target.put(key, legacy.get(key));
+          migrated++;
+        }
+      }
+      await legacy.deleteFromDisk();
+    }
+    for (final name in _obsoleteBoxNames) {
+      if (await Hive.boxExists(name)) await Hive.deleteBoxFromDisk(name);
+    }
+    await accounts.put(_legacyOwnerKey, scope);
+    if (migrated > 0) AppLogger.d('Migrated $migrated legacy records');
+  }
+
+  static String _scopedName(String name, String scope) => '${name}_$scope';
+
+  /// Hive box names are case-insensitive and limited to simple characters.
+  static String _sanitize(String uid) =>
+      uid.toLowerCase().replaceAll(RegExp(r'[^a-z0-9_-]'), '_');
+
+  /// Closes every open box.
+  static Future<void> close() => Hive.close();
 }

@@ -26,6 +26,12 @@ class BudgetProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Forgets the signed-out account's budgets without touching storage.
+  void clear() {
+    _budgets = [];
+    notifyListeners();
+  }
+
   /// Returns the budget for [monthKey], or null if none has been saved.
   Budget? getBudgetForMonth(String monthKey) {
     for (final budget in _budgets) {
