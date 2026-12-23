@@ -108,6 +108,40 @@ class OfflineAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final key = _verifiedKey(currentPassword);
+    if (newPassword.length < 6) throw const AuthException('weak-password');
+    final record = Map<String, dynamic>.from(_box.get(key) as Map);
+    final salt = _randomToken();
+    record['salt'] = salt;
+    record['passwordHash'] = _hash(newPassword, salt);
+    await _box.put(key, record);
+  }
+
+  @override
+  Future<void> deleteAccount({required String password}) async {
+    final key = _verifiedKey(password);
+    await _box.delete(key);
+    await _box.delete(_sessionKey);
+    _changes.add(null);
+  }
+
+  /// Box key of the signed-in account once [password] is confirmed.
+  String _verifiedKey(String password) {
+    final user = currentUser;
+    if (user == null) throw const AuthException('user-not-found');
+    final key = _keyFor(user.email);
+    final record = _box.get(key) as Map;
+    if (_hash(password, record['salt'] as String) != record['passwordHash']) {
+      throw const AuthException('wrong-password');
+    }
+    return key;
+  }
+
+  @override
   Future<void> signOut() async {
     await _box.delete(_sessionKey);
     _changes.add(null);

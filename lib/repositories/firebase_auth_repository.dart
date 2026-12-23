@@ -79,7 +79,36 @@ class FirebaseAuthRepository implements AuthRepository {
       });
 
   @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) => _guard('changePassword', () async {
+    final user = await _reauthenticate(currentPassword);
+    await user.updatePassword(newPassword);
+  });
+
+  @override
+  Future<void> deleteAccount({required String password}) =>
+      _guard('deleteAccount', () async {
+        final user = await _reauthenticate(password);
+        await user.delete();
+      });
+
+  @override
   Future<void> signOut() => _guard('signOut', _auth.signOut);
+
+  /// Sensitive operations require a recent sign-in; confirming the password
+  /// refreshes it so they don't fail with `requires-recent-login`.
+  Future<User> _reauthenticate(String password) async {
+    final user = _auth.currentUser;
+    if (user == null || user.email == null) {
+      throw const AuthException('user-not-found');
+    }
+    await user.reauthenticateWithCredential(
+      EmailAuthProvider.credential(email: user.email!, password: password),
+    );
+    return user;
+  }
 
   /// Runs a Firebase call and converts its errors into [AuthException] so
   /// nothing above this class needs to import `firebase_auth`.

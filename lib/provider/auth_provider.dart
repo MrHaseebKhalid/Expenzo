@@ -56,14 +56,19 @@ class AuthProvider with ChangeNotifier {
   AuthProvider({
     required AuthRepository authRepository,
     Future<void> Function(AppUser? user)? onAccountChanged,
+    Future<void> Function(String uid)? onAccountDeleted,
   }) : _authRepository = authRepository,
-       _onAccountChanged = onAccountChanged {
+       _onAccountChanged = onAccountChanged,
+       _onAccountDeleted = onAccountDeleted {
     _authSubscription = _authRepository.authStateChanges().listen(_applyUser);
   }
 
   /// Called before the UI learns about a different account (sign-in, sign-out
   /// or switch), so that account's data is ready when screens rebuild.
   final Future<void> Function(AppUser? user)? _onAccountChanged;
+
+  /// Called after the backend deleted the account, to erase its local data.
+  final Future<void> Function(String uid)? _onAccountDeleted;
 
   /// Serializes account updates: stream events and explicit sign-in results
   /// can arrive close together and must be applied in order.
@@ -143,6 +148,30 @@ class AuthProvider with ChangeNotifier {
   Future<void> updateDisplayName(String displayName) => _run(() async {
     await _authRepository.updateDisplayName(displayName);
     await _applyUser(_authRepository.currentUser);
+  });
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) => _run(
+    () => _authRepository.changePassword(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    ),
+  );
+
+  /// Deletes the account in the backend, then its data on this device.
+  Future<void> deleteAccount({required String password}) => _run(() async {
+    final uid = _user?.uid;
+    await _authRepository.deleteAccount(password: password);
+    await _applyUser(null);
+    // Queued behind the sign-out above, so no screen reads the boxes while
+    // they are being removed.
+    if (uid != null) {
+      await (_pendingUpdate = _pendingUpdate.then(
+        (_) => _onAccountDeleted?.call(uid),
+      ));
+    }
   });
 
   Future<void> signOut() => _run(() async {

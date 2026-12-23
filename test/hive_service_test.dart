@@ -57,7 +57,17 @@ void main() {
   test('deleteUserScope erases the account data from disk', () async {
     await hive.openUserScope('alice');
     await hive.settings.put('currency', 'PKR');
-    await hive.deleteUserScope();
+    await hive.deleteUserScope('alice');
+
+    await hive.openUserScope('alice');
+    expect(hive.settings.get('currency'), isNull);
+  });
+
+  test('deleteUserScope also erases an account that is not open', () async {
+    await hive.openUserScope('alice');
+    await hive.settings.put('currency', 'PKR');
+    await hive.closeUserScope();
+    await hive.deleteUserScope('alice');
 
     await hive.openUserScope('alice');
     expect(hive.settings.get('currency'), isNull);

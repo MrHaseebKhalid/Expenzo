@@ -87,6 +87,44 @@ void main() {
     );
   });
 
+  test('changePassword requires the current password', () async {
+    await repository.register(
+      email: 'ada@example.com',
+      password: 'secret123',
+      displayName: 'Ada',
+    );
+
+    await expectLater(
+      repository.changePassword(currentPassword: 'nope', newPassword: 'new123'),
+      throwsA(isA<AuthException>()),
+    );
+    await repository.changePassword(
+      currentPassword: 'secret123',
+      newPassword: 'new12345',
+    );
+    await repository.signOut();
+    final user = await repository.signIn(
+      email: 'ada@example.com',
+      password: 'new12345',
+    );
+    expect(user.email, 'ada@example.com');
+  });
+
+  test('deleteAccount removes the account and signs out', () async {
+    await repository.register(
+      email: 'ada@example.com',
+      password: 'secret123',
+      displayName: 'Ada',
+    );
+
+    await repository.deleteAccount(password: 'secret123');
+    expect(repository.currentUser, isNull);
+    await expectLater(
+      repository.signIn(email: 'ada@example.com', password: 'secret123'),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
   test(
     'authStateChanges replays the restored session to new listeners',
     () async {

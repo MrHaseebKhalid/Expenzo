@@ -48,6 +48,7 @@ void main() async {
           create: (_) => AuthProvider(
             authRepository: authRepository,
             onAccountChanged: session.switchTo,
+            onAccountDeleted: session.deleteAccountData,
           ),
         ),
         ChangeNotifierProvider(create: (_) => AppProvider()),
