@@ -1,16 +1,16 @@
-import "package:expenzo/base/resizer/fetch_pixels.dart";
-import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/provider/auth_provider.dart";
+import "package:expenzo/resources/resources.dart";
 import "package:expenzo/screens/auth/email_verification/email_verification_sent_view.dart";
+import "package:expenzo/screens/auth/widgets/auth_scaffold.dart";
+import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/utils/routes.dart";
+import "package:expenzo/utils/validator.dart";
 import "package:expenzo/widgets/my_button.dart";
+import "package:expenzo/widgets/my_text_field.dart";
 import "package:flutter/material.dart";
-import "package:flutter_svg/flutter_svg.dart";
 import "package:provider/provider.dart";
 
-import "../../../resources/resources.dart";
-import "../../../widgets/my_text_field.dart";
-
+/// Creates an account: name, email and a password typed twice.
 class SignUpView extends StatefulWidget {
   const SignUpView({super.key});
 
@@ -19,308 +19,141 @@ class SignUpView extends StatefulWidget {
 }
 
 class _SignUpViewState extends State<SignUpView> {
-  final TextEditingController _firstNameController = TextEditingController();
-  final TextEditingController _lastNameController = TextEditingController();
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confirmPasswordController =
-      TextEditingController();
   final _formKey = GlobalKey<FormState>();
-
-  @override
-  void initState() {
-    super.initState();
-    // Sync password fields when autofill fills password
-    _passwordController.addListener(() {
-      if (_passwordController.text.isNotEmpty &&
-          _confirmPasswordController.text.isEmpty) {
-        _confirmPasswordController.text = _passwordController.text;
-      }
-    });
-  }
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmController = TextEditingController();
 
   @override
   void dispose() {
-    _firstNameController.dispose();
-    _lastNameController.dispose();
+    _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
-    _confirmPasswordController.dispose();
+    _confirmController.dispose();
     super.dispose();
   }
 
-  Future<void> _handleSignUp() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+  Future<void> _submit() async {
+    final auth = context.read<AuthProvider>();
+    if (auth.isLoading) return;
+    FocusScope.of(context).unfocus();
+    if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    if (_passwordController.text != _confirmPasswordController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Passwords do not match'),
-          backgroundColor: Colors.red,
-          duration: Duration(seconds: 3),
-        ),
-      );
-      return;
-    }
-
-    final authProvider = context.read<AuthProvider>();
-
+    final email = _emailController.text.trim();
     try {
-      final fullName =
-          '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}'
-              .trim();
-      await authProvider.registerWithEmailAndPassword(
-        email: _emailController.text.trim(),
+      await auth.registerWithEmailAndPassword(
+        email: email,
         password: _passwordController.text,
-        displayName: fullName,
+        displayName: _nameController.text.trim(),
       );
-
       if (!mounted) return;
       // Backends without email verification sign the account straight in.
-      if (authProvider.isEmailVerified) {
+      if (auth.isEmailVerified) {
         AppRoutes.enterApp(context);
       } else {
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(
-            builder: (_) =>
-                EmailVerificationSentView(email: _emailController.text.trim()),
+            builder: (_) => EmailVerificationSentView(email: email),
           ),
           (route) => false,
         );
       }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(authProvider.errorMessage ?? 'Sign up failed'),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 3),
-          ),
-        );
-      }
+    } catch (_) {
+      if (!mounted) return;
+      final alreadyRegistered = auth.errorCode == 'email-already-in-use';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(auth.errorMessage ?? "Couldn't create your account"),
+          backgroundColor: R.colors.redColor,
+          action: alreadyRegistered
+              ? SnackBarAction(
+                  label: "Sign in",
+                  textColor: Colors.white,
+                  onPressed: () =>
+                      Navigator.of(context).pushReplacementNamed(Routes.signIn),
+                )
+              : null,
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    var authProvider = context.watch<AuthProvider>();
-    return Scaffold(
-      resizeToAvoidBottomInset: false,
-      body: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          child: Center(
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: FetchPixels.getPixelWidth(25),
-                vertical: FetchPixels.getPixelHeight(20),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: [
-                  getVerSpace(30),
-                  Image.asset(
-                    R.images.appLogo,
-                    height: FetchPixels.getPixelHeight(150),
-                  ),
-                  getVerSpace(20),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      simpleText(
-                        "Create account and get your",
-                        style: R.textStyle.mediumInter().copyWith(fontSize: 16),
-                      ),
-                      Row(
-                        children: [
-                          SvgPicture.asset(R.icons.dollarNoteIcon, height: 30),
-                          simpleText(
-                            " digital finance assistant ✨",
-                            style: R.textStyle.boldInter().copyWith(
-                              fontSize: 16,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  getVerSpace(20),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          getTextFieldText("First Name"),
-                          getVerSpace(10),
-                          MyTextField(
-                            controller: _firstNameController,
-                            textFormFieldWidth: 160,
-                            prefixSvgIconPath: R.icons.profileIcon,
-                            prefixSvgIconColor: R.colors.iconColor,
-                            prefixSvgIconSize: 23,
-                            context: context,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please enter your first name';
-                              }
-                              return null;
-                            },
-                          ),
-                        ],
-                      ),
-                      getHorSpace(15),
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          getTextFieldText("Last Name"),
-                          getVerSpace(10),
-                          MyTextField(
-                            controller: _lastNameController,
-                            textFormFieldWidth: 160,
-                            prefixSvgIconPath: R.icons.profileIcon,
-                            prefixSvgIconColor: R.colors.iconColor,
-                            prefixSvgIconSize: 23,
-                            context: context,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please enter your last name';
-                              }
-                              return null;
-                            },
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  getVerSpace(20),
-                  getTextFieldText("Email Address"),
-                  getVerSpace(10),
-                  MyTextField(
-                    controller: _emailController,
-                    showText: "example@gmail.com",
-                    prefixSvgIconPath: R.icons.mailIcon,
-                    autofillHints: const [AutofillHints.email],
-                    keyboardType: TextInputType.emailAddress,
-                    context: context,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter your email';
-                      }
-                      final emailRegex = RegExp(
-                        r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-                      );
-                      if (!emailRegex.hasMatch(value)) {
-                        return 'Please enter a valid email address';
-                      }
-                      return null;
-                    },
-                  ),
-                  getVerSpace(20),
-                  getTextFieldText("Create Password"),
-                  getVerSpace(10),
-                  MyTextField(
-                    controller: _passwordController,
-                    prefixSvgIconPath: R.icons.passwordIcon,
-                    moveNext: false,
-                    isPassword: true,
-                    autofillHints: const [AutofillHints.newPassword],
-                    context: context,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter a password';
-                      }
-                      if (value.length < 8) {
-                        return 'Password must be at least 8 characters';
-                      }
-                      if (!value.contains(RegExp(r'[A-Z]'))) {
-                        return 'Password must contain at least one uppercase letter';
-                      }
-                      if (!value.contains(RegExp(r'[a-z]'))) {
-                        return 'Password must contain at least one lowercase letter';
-                      }
-                      if (!value.contains(RegExp(r'[0-9]'))) {
-                        return 'Password must contain at least one number';
-                      }
-                      return null;
-                    },
-                  ),
-                  getVerSpace(20),
-                  getTextFieldText("Confirm Password"),
-                  getVerSpace(10),
-                  MyTextField(
-                    controller: _confirmPasswordController,
-                    prefixSvgIconPath: R.icons.passwordIcon,
-                    moveNext: false,
-                    isPassword: true,
-                    autofillHints: const [AutofillHints.newPassword],
-                    context: context,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please confirm your password';
-                      }
-                      return null;
-                    },
-                  ),
-                  getVerSpace(30),
-                  MyButton(
-                    buttonText: authProvider.isLoading
-                        ? "Signing up..."
-                        : "Sign up",
-                    onTap: () {
-                      if (!authProvider.isLoading) {
-                        _handleSignUp();
-                      }
-                    },
-                  ),
+    final isLoading = context.watch<AuthProvider>().isLoading;
 
-                  getVerSpace(30),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      simpleText(
-                        "Already have an account?",
-                        style: R.textStyle.regularInter().copyWith(
-                          fontSize: 14.5,
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.of(
-                            context,
-                          ).pushReplacementNamed(Routes.signIn);
-                        },
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            vertical: FetchPixels.getPixelHeight(15),
-                            horizontal: FetchPixels.getPixelWidth(5),
-                          ),
-
-                          child: simpleText(
-                            "Sign in",
-                            style: R.textStyle.semiBoldInter().copyWith(
-                              color: R.colors.primaryColor,
-                              decoration: TextDecoration.underline,
-                              decorationColor: R.colors.primaryColor,
-                              fontSize: 14.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  getVerSpace(20),
-                ],
+    return Form(
+      key: _formKey,
+      child: AutofillGroup(
+        child: AuthScaffold(
+          showLogo: true,
+          title: "Create your account",
+          subtitle: "Track every expense and stay on budget.",
+          footer: AuthSwitchPrompt(
+            question: "Already have an account?",
+            action: "Sign in",
+            onTap: () =>
+                Navigator.of(context).pushReplacementNamed(Routes.signIn),
+          ),
+          children: [
+            const AuthFieldLabel("Name"),
+            MyTextField(
+              context: context,
+              controller: _nameController,
+              showText: "Your name",
+              prefixSvgIconPath: R.icons.profileIcon,
+              textCapitalization: TextCapitalization.words,
+              autofillHints: const [AutofillHints.name],
+              validator: (value) =>
+                  (value ?? "").trim().isEmpty ? "Enter your name" : null,
+            ),
+            getVerSpace(18),
+            const AuthFieldLabel("Email"),
+            MyTextField(
+              context: context,
+              controller: _emailController,
+              showText: "you@example.com",
+              prefixSvgIconPath: R.icons.mailIcon,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [AutofillHints.email],
+              validator: (value) =>
+                  FieldValidator.validateEmail((value ?? "").trim()),
+            ),
+            getVerSpace(18),
+            const AuthFieldLabel("Password"),
+            MyTextField(
+              context: context,
+              controller: _passwordController,
+              isPassword: true,
+              showText: "Create a password",
+              helperText: FieldValidator.newPasswordHint,
+              prefixSvgIconPath: R.icons.passwordIcon,
+              autofillHints: const [AutofillHints.newPassword],
+              validator: FieldValidator.validateNewPassword,
+            ),
+            getVerSpace(18),
+            const AuthFieldLabel("Confirm password"),
+            MyTextField(
+              context: context,
+              controller: _confirmController,
+              isPassword: true,
+              moveNext: false,
+              showText: "Type the password again",
+              prefixSvgIconPath: R.icons.passwordIcon,
+              onFieldSubmitted: (_) => _submit(),
+              validator: (value) => FieldValidator.validatePasswordMatch(
+                value ?? "",
+                _passwordController.text,
               ),
             ),
-          ),
+            getVerSpace(28),
+            MyButton(
+              buttonText: "Create account",
+              isLoading: isLoading,
+              onTap: _submit,
+            ),
+          ],
         ),
       ),
     );

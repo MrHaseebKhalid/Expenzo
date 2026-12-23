@@ -21,8 +21,24 @@ class FieldValidator {
     return null;
   }
 
+  /// Rules for a new password: at least 8 characters, with a letter and a
+  /// number. Shown up front as helper text so nobody has to guess.
+  static const String newPasswordHint =
+      "At least 8 characters, with a letter and a number";
+
+  static String? validateNewPassword(String? value) {
+    final password = value ?? "";
+    if (password.isEmpty) return "Create a password";
+    if (password.length < 8) return "Use at least 8 characters";
+    if (!password.contains(RegExp(r"[A-Za-z]"))) {
+      return "Add at least one letter";
+    }
+    if (!password.contains(RegExp(r"[0-9]"))) return "Add at least one number";
+    return null;
+  }
+
   static String? validatePasswordMatch(String value, String pass2) {
-    if (value.isEmpty) return "Confirm password is required";
+    if (value.isEmpty) return "Type the password again";
     if (value != pass2) {
       return "Password doesn't match";
     }
