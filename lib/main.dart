@@ -5,10 +5,12 @@ import 'package:expenzo/provider/expense_provider.dart';
 import 'package:expenzo/provider/reminder_provider.dart';
 import 'package:expenzo/provider/settings_provider.dart';
 import 'package:expenzo/repositories/auth_repository.dart';
+import 'package:expenzo/repositories/firestore_backup_repository.dart';
 import 'package:expenzo/repositories/firebase_auth_repository.dart';
 import 'package:expenzo/repositories/offline_auth_repository.dart';
 import 'package:expenzo/resources/resources.dart';
 import 'package:expenzo/services/budget_alerts.dart';
+import 'package:expenzo/services/cloud_sync.dart';
 import 'package:expenzo/services/firebase_service.dart';
 import 'package:expenzo/services/hive_service.dart';
 import 'package:expenzo/services/notification_service.dart';
@@ -38,12 +40,26 @@ void main() async {
   final budgetProvider = BudgetProvider();
   final reminderProvider = ReminderProvider();
   final settingsProvider = SettingsProvider();
+  // Accounts signed in with Firebase are backed up to Cloud Firestore.
+  final cloudSync = firebaseReady
+      ? CloudSync(
+          repository: FirestoreBackupRepository(
+            collections: CloudSync.collections,
+          ),
+          hive: HiveService.instance,
+          expenses: expenseProvider,
+          budgets: budgetProvider,
+          reminders: reminderProvider,
+          settings: settingsProvider,
+        )
+      : null;
   final session = UserSession(
     hive: HiveService.instance,
     expenses: expenseProvider,
     budgets: budgetProvider,
     reminders: reminderProvider,
     settings: settingsProvider,
+    cloudSync: cloudSync,
   );
 
   ReminderNotifications(
