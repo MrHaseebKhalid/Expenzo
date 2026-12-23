@@ -2,6 +2,7 @@ import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/models/reminder_model.dart";
 import "package:expenzo/provider/reminder_provider.dart";
+import "package:expenzo/provider/settings_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
@@ -278,6 +279,12 @@ class _ReminderDetailViewState extends State<ReminderDetailView> {
                     value: reminder.category,
                     iconPath: R.icons.categoryIcon,
                   ),
+                  if (reminder.amount case final amount?)
+                    _buildInfoCard(
+                      label: "Amount",
+                      value: context.money(amount),
+                      iconPath: R.icons.priceTagIcon,
+                    ),
                   getVerSpace(20),
                   MyContainer(
                     padding: EdgeInsets.symmetric(

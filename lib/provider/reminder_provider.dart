@@ -53,17 +53,15 @@ class ReminderProvider extends ChangeNotifier {
     return overdueDays == 1 ? '1 day overdue' : '$overdueDays days overdue';
   }
 
-  /// Composes the stored description, prefixing the amount when present.
-  static String _composeDescription(double? amount, String? description) {
-    final trimmedDesc = description?.trim();
-    final amountPrefix = amount != null && amount > 0
-        ? 'Amount: \$${amount % 1 == 0 ? amount.toStringAsFixed(0) : amount.toStringAsFixed(2)}'
-        : null;
-    return [
-      if (amountPrefix != null) amountPrefix,
-      if (trimmedDesc != null && trimmedDesc.isNotEmpty) trimmedDesc,
-    ].join(' — ');
+  /// Trims [description] and turns a blank one into `null`.
+  static String? _cleanDescription(String? description) {
+    final trimmed = description?.trim();
+    return trimmed == null || trimmed.isEmpty ? null : trimmed;
   }
+
+  /// Only a positive amount is meaningful for a reminder.
+  static double? _cleanAmount(double? amount) =>
+      amount != null && amount > 0 ? amount : null;
 
   /// Adds a new reminder to Hive and updates listeners.
   Future<void> addReminder({
@@ -79,8 +77,6 @@ class ReminderProvider extends ChangeNotifier {
         ? ReminderStatus.overdue
         : ReminderStatus.pending;
 
-    final combinedDescription = _composeDescription(amount, description);
-
     final reminder = Reminder(
       id: id,
       title: title.trim(),
@@ -88,7 +84,8 @@ class ReminderProvider extends ChangeNotifier {
       finalDate: finalDate,
       daysLeft: daysLeft,
       category: category,
-      description: combinedDescription.isEmpty ? null : combinedDescription,
+      description: _cleanDescription(description),
+      amount: _cleanAmount(amount),
       isChecked: false,
     );
 
@@ -113,16 +110,19 @@ class ReminderProvider extends ChangeNotifier {
         ? ReminderStatus.completed
         : (daysLeft < 0 ? ReminderStatus.overdue : ReminderStatus.pending);
 
-    final combinedDescription = _composeDescription(amount, description);
-
+    // Built directly rather than with copyWith so that a cleared amount or
+    // description is actually removed.
     await _reminderService.updateReminder(
-      existing.copyWith(
+      Reminder(
+        id: existing.id,
         title: title.trim(),
-        finalDate: finalDate,
-        category: category,
-        description: combinedDescription.isEmpty ? null : combinedDescription,
         status: status,
+        finalDate: finalDate,
         daysLeft: daysLeft,
+        category: category,
+        description: _cleanDescription(description),
+        amount: _cleanAmount(amount),
+        isChecked: existing.isChecked,
       ),
     );
     loadReminders();

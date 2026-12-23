@@ -7,6 +7,9 @@ class Reminder {
   final int daysLeft;
   final String category;
   final String? description;
+
+  /// Expected amount of the bill or payment, if the user entered one.
+  final double? amount;
   final bool isChecked;
 
   const Reminder({
@@ -17,8 +20,31 @@ class Reminder {
     required this.daysLeft,
     required this.category,
     this.description,
+    this.amount,
     this.isChecked = false,
   });
+
+  /// Older builds stored the amount inside the description as
+  /// "Amount: $12 — notes". Splits such a description into its amount and
+  /// the remaining notes so existing reminders keep their amount.
+  static ({double? amount, String? description}) splitLegacyDescription(
+    String? description,
+  ) {
+    final match = description == null
+        ? null
+        : _legacyAmountPattern.firstMatch(description);
+    if (match == null) return (amount: null, description: description);
+    final notes = match.group(2)?.trim();
+    return (
+      amount: double.tryParse(match.group(1)!.replaceAll(',', '')),
+      description: notes == null || notes.isEmpty ? null : notes,
+    );
+  }
+
+  static final RegExp _legacyAmountPattern = RegExp(
+    r'^Amount:\s*\$?([\d,]+(?:\.\d+)?)\s*(?:—\s*(.*))?$',
+    dotAll: true,
+  );
 
   Reminder copyWith({
     String? id,
@@ -28,6 +54,7 @@ class Reminder {
     int? daysLeft,
     String? category,
     String? description,
+    double? amount,
     bool? isChecked,
   }) {
     return Reminder(
@@ -38,6 +65,7 @@ class Reminder {
       daysLeft: daysLeft ?? this.daysLeft,
       category: category ?? this.category,
       description: description ?? this.description,
+      amount: amount ?? this.amount,
       isChecked: isChecked ?? this.isChecked,
     );
   }
@@ -51,6 +79,7 @@ class Reminder {
       'daysLeft': daysLeft,
       'category': category,
       'description': description,
+      'amount': amount,
       'isChecked': isChecked,
     };
   }
@@ -67,6 +96,7 @@ class Reminder {
       daysLeft: json['daysLeft'] as int,
       category: json['category'] as String,
       description: json['description'] as String?,
+      amount: (json['amount'] as num?)?.toDouble(),
       isChecked: json['isChecked'] as bool? ?? false,
     );
   }
@@ -87,6 +117,7 @@ class Reminder {
         other.daysLeft == daysLeft &&
         other.category == category &&
         other.description == description &&
+        other.amount == amount &&
         other.isChecked == isChecked;
   }
 
@@ -99,16 +130,13 @@ class Reminder {
         daysLeft.hashCode ^
         category.hashCode ^
         description.hashCode ^
+        amount.hashCode ^
         isChecked.hashCode;
   }
 }
 
 /// Status enum for reminders.
-enum ReminderStatus {
-  completed,
-  pending,
-  overdue,
-}
+enum ReminderStatus { completed, pending, overdue }
 
 extension ReminderStatusExtension on ReminderStatus {
   String get displayName {

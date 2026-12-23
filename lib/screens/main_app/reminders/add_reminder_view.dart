@@ -3,6 +3,7 @@ import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/models/reminder_model.dart";
 import "package:expenzo/provider/reminder_provider.dart";
 import "package:expenzo/resources/resources.dart";
+import "package:expenzo/utils/validator.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_button.dart";
 import "package:expenzo/widgets/my_text_field.dart";
@@ -22,11 +23,6 @@ class AddReminderView extends StatefulWidget {
 }
 
 class _AddReminderViewState extends State<AddReminderView> {
-  static final RegExp _amountPrefixPattern = RegExp(
-    r'^Amount:\s*\$?([\d,]+(?:\.\d+)?)\s*(?:—\s*(.*))?$',
-    dotAll: true,
-  );
-
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _expenseNameController = TextEditingController();
   final TextEditingController _expenseAmountController =
@@ -48,16 +44,13 @@ class _AddReminderViewState extends State<AddReminderView> {
     _selectedDate = reminder.finalDate;
     _category = reminder.category;
 
-    final storedDescription = reminder.description ?? '';
-    final match = storedDescription.isEmpty
-        ? null
-        : _amountPrefixPattern.firstMatch(storedDescription);
-    if (match != null) {
-      _expenseAmountController.text = match.group(1) ?? '';
-      _descriptionController.text = match.group(2) ?? '';
-    } else {
-      _descriptionController.text = storedDescription;
+    final amount = reminder.amount;
+    if (amount != null) {
+      _expenseAmountController.text = amount % 1 == 0
+          ? amount.toStringAsFixed(0)
+          : amount.toStringAsFixed(2);
     }
+    _descriptionController.text = reminder.description ?? '';
   }
 
   String get _formattedDate {
@@ -110,9 +103,7 @@ class _AddReminderViewState extends State<AddReminderView> {
       return;
     }
 
-    final amount = double.tryParse(
-      _expenseAmountController.text.trim().replaceAll("\$", ""),
-    );
+    final amount = FieldValidator.parseAmount(_expenseAmountController.text);
 
     final reminderProvider = context.read<ReminderProvider>();
     if (_isEditing) {
@@ -219,17 +210,10 @@ class _AddReminderViewState extends State<AddReminderView> {
                       showText: "e.g., 45.00",
                       controller: _expenseAmountController,
                       context: context,
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Please enter reminder amount';
-                        }
-                        final cleaned = value.trim().replaceAll("\$", "");
-                        final amount = double.tryParse(cleaned);
-                        if (amount == null || amount <= 0) {
-                          return 'Enter a valid amount greater than 0';
-                        }
-                        return null;
-                      },
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      validator: FieldValidator.validateAmount,
                     ),
                     getVerSpace(20),
                     getTextFieldText("Final Date"),
