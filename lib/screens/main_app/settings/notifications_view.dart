@@ -4,6 +4,7 @@ import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/models/app_settings.dart";
 import "package:expenzo/provider/settings_provider.dart";
 import "package:expenzo/resources/resources.dart";
+import "package:expenzo/services/notification_service.dart";
 import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_container.dart";
@@ -284,8 +285,12 @@ class _NotificationsViewState extends State<NotificationsView> {
                   _buildToggleCard(
                     title: "Notifications",
                     isEnabled: settings.notificationsEnabled,
-                    onChanged: (value) =>
-                        _save((s) => s.copyWith(notificationsEnabled: value)),
+                    onChanged: (value) {
+                      _save((s) => s.copyWith(notificationsEnabled: value));
+                      if (value) {
+                        context.read<NotificationService>().requestPermission();
+                      }
+                    },
                   ),
                   // The detailed options only matter while notifications
                   // are on, so they are hidden rather than left inert.

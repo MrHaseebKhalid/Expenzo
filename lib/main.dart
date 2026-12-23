@@ -11,6 +11,7 @@ import 'package:expenzo/resources/resources.dart';
 import 'package:expenzo/services/firebase_service.dart';
 import 'package:expenzo/services/hive_service.dart';
 import 'package:expenzo/services/notification_service.dart';
+import 'package:expenzo/services/reminder_notifications.dart';
 import 'package:expenzo/services/user_session.dart';
 import 'package:expenzo/utils/routes.dart';
 import 'package:flutter/material.dart';
@@ -43,6 +44,12 @@ void main() async {
     reminders: reminderProvider,
     settings: settingsProvider,
   );
+
+  ReminderNotifications(
+    notifications: notifications,
+    reminders: reminderProvider,
+    settings: settingsProvider,
+  ).start();
 
   runApp(
     MultiProvider(
