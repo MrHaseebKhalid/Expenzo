@@ -1,12 +1,12 @@
+import "dart:async";
+
 import 'package:expenzo/utils/routes.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import '../../../base/constant.dart';
 import '../../../base/resizer/fetch_pixels.dart';
 import '../../../base/widget_utils.dart';
 import '../../../resources/resources.dart';
 import '../../../widgets/my_button.dart';
-import '../../../provider/auth_provider.dart';
 
 class OpenerView extends StatefulWidget {
   const OpenerView({super.key});
@@ -16,25 +16,36 @@ class OpenerView extends StatefulWidget {
 }
 
 class _OpenerViewState extends State<OpenerView> {
+  static const _pageCount = 2;
+  static const _autoAdvanceInterval = Duration(seconds: 3);
+
+  final PageController _pageController = PageController();
+  Timer? _autoAdvance;
+  int _currentPage = 0;
+
   @override
   void initState() {
-    final authProvider = context.read<AuthProvider>();
-    authProvider.createOpenerController();
-    authProvider.changeOpenerPageLoop();
     super.initState();
+    // Rotate the intro slides until the user leaves the screen.
+    _autoAdvance = Timer.periodic(_autoAdvanceInterval, (_) {
+      if (!_pageController.hasClients) return;
+      _pageController.animateToPage(
+        (_currentPage + 1) % _pageCount,
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.easeInOut,
+      );
+    });
   }
 
   @override
   void dispose() {
-    final authProvider = context.read<AuthProvider>();
-    authProvider.disposeOpenerController();
+    _autoAdvance?.cancel();
+    _pageController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final authProvider = context.read<AuthProvider>();
-
     return Scaffold(
       resizeToAvoidBottomInset: false,
       body: SingleChildScrollView(
@@ -72,7 +83,8 @@ class _OpenerViewState extends State<OpenerView> {
             SizedBox(
               height: FetchPixels.getPixelHeight(500),
               child: PageView(
-                controller: authProvider.openerPageController,
+                controller: _pageController,
+                onPageChanged: (page) => setState(() => _currentPage = page),
                 children: [
                   Column(
                     children: [
@@ -114,36 +126,28 @@ class _OpenerViewState extends State<OpenerView> {
 
             getVerSpace(10),
 
-            Selector<AuthProvider, int>(
-              selector: (context, dataProvider) =>
-                  dataProvider.currentOpenerValue,
-              builder: (context, value, child) => Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                spacing: 15,
-                children: [
-                  Container(
-                    height: FetchPixels.getPixelHeight((value == 0) ? 12 : 9),
-                    width: FetchPixels.getPixelWidth((value == 0) ? 12 : 9),
+            // Page indicator: the active dot is larger and highlighted.
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 15,
+              children: [
+                for (var page = 0; page < _pageCount; page++)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    height: FetchPixels.getPixelHeight(
+                      page == _currentPage ? 12 : 9,
+                    ),
+                    width: FetchPixels.getPixelWidth(
+                      page == _currentPage ? 12 : 9,
+                    ),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: (value == 0)
+                      color: page == _currentPage
                           ? R.colors.primaryColor
                           : R.colors.dimTextColor,
                     ),
                   ),
-                  Container(
-                    height: FetchPixels.getPixelHeight((value == 0) ? 9 : 12),
-                    width: FetchPixels.getPixelWidth((value == 0) ? 9 : 12),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: (value == 1)
-                          ? R.colors.primaryColor
-                          : R.colors.dimTextColor,
-                    ),
-                  ),
-                ],
-              ),
+              ],
             ),
 
             getVerSpace(60),

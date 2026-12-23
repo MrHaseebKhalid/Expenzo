@@ -110,6 +110,7 @@ class _SignInViewState extends State<SignInView> {
                     showText: "example@gmail.com",
                     prefixSvgIconPath: R.icons.mailIcon,
                     autofillHints: const [AutofillHints.email],
+                    keyboardType: TextInputType.emailAddress,
                     context: context,
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -131,23 +132,8 @@ class _SignInViewState extends State<SignInView> {
                     controller: _passwordController,
                     prefixSvgIconPath: R.icons.passwordIcon,
                     moveNext: false,
-                    showButton: true,
-                    eyeIconNumber: 1,
-                    eyeIconAllowNumber: 1,
+                    isPassword: true,
                     autofillHints: const [AutofillHints.password],
-                    onChanged: (value) {
-                      if (value.isNotEmpty) {
-                        authProvider.changeEyeIconAllow(number: 1, value: true);
-                      } else {
-                        authProvider.changeEyeIconAllow(
-                          number: 1,
-                          value: false,
-                        );
-                      }
-                    },
-                    onTapEyeButton: () {
-                      authProvider.changeEyeIcon(number: 1);
-                    },
                     context: context,
                     validator: (value) {
                       if (value == null || value.isEmpty) {

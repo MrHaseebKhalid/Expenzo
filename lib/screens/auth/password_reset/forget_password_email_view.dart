@@ -117,8 +117,8 @@ class _ForgetPasswordEmailViewState extends State<ForgetPasswordEmailView> {
                           controller: _emailController,
                           showText: "example@gmail.com",
                           prefixSvgIconPath: R.icons.mailIcon,
-                          onTapEyeButton: () {},
                           autofillHints: const [AutofillHints.email],
+                          keyboardType: TextInputType.emailAddress,
                           context: context,
                           validator: (value) {
                             if (value == null || value.isEmpty) {

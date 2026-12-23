@@ -208,6 +208,7 @@ class _SignUpViewState extends State<SignUpView> {
                     showText: "example@gmail.com",
                     prefixSvgIconPath: R.icons.mailIcon,
                     autofillHints: const [AutofillHints.email],
+                    keyboardType: TextInputType.emailAddress,
                     context: context,
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -229,23 +230,8 @@ class _SignUpViewState extends State<SignUpView> {
                     controller: _passwordController,
                     prefixSvgIconPath: R.icons.passwordIcon,
                     moveNext: false,
-                    showButton: true,
-                    eyeIconNumber: 4,
-                    eyeIconAllowNumber: 4,
+                    isPassword: true,
                     autofillHints: const [AutofillHints.newPassword],
-                    onChanged: (value) {
-                      if (value.isNotEmpty) {
-                        authProvider.changeEyeIconAllow(number: 4, value: true);
-                      } else {
-                        authProvider.changeEyeIconAllow(
-                          number: 4,
-                          value: false,
-                        );
-                      }
-                    },
-                    onTapEyeButton: () {
-                      authProvider.changeEyeIcon(number: 4);
-                    },
                     context: context,
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -273,23 +259,8 @@ class _SignUpViewState extends State<SignUpView> {
                     controller: _confirmPasswordController,
                     prefixSvgIconPath: R.icons.passwordIcon,
                     moveNext: false,
-                    showButton: true,
-                    eyeIconNumber: 5,
-                    eyeIconAllowNumber: 5,
+                    isPassword: true,
                     autofillHints: const [AutofillHints.newPassword],
-                    onChanged: (value) {
-                      if (value.isNotEmpty) {
-                        authProvider.changeEyeIconAllow(number: 5, value: true);
-                      } else {
-                        authProvider.changeEyeIconAllow(
-                          number: 5,
-                          value: false,
-                        );
-                      }
-                    },
-                    onTapEyeButton: () {
-                      authProvider.changeEyeIcon(number: 5);
-                    },
                     context: context,
                     validator: (value) {
                       if (value == null || value.isEmpty) {
