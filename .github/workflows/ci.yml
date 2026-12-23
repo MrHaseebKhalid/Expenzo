@@ -1,6 +1,7 @@
 # Continuous integration for Expenzo.
 #
-# Every push and pull request is analyzed and tested. A release APK is built
+# Every push and pull request is analyzed and tested, and the app is driven
+# end to end on an Android emulator. A release APK is built
 # on every push to `main` so a fresh installable build is always available
 # as a workflow artifact. Pushing a `v*` tag additionally publishes that APK
 # to a GitHub Release.
@@ -44,7 +45,7 @@ jobs:
         run: flutter pub get
 
       - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed lib test
+        run: dart format --output=none --set-exit-if-changed lib test integration_test
 
       - name: Analyze
         run: flutter analyze
@@ -52,9 +53,58 @@ jobs:
       - name: Run tests
         run: flutter test
 
+  # Runs the real app on an Android emulator: the full first-run flow on the
+  # on-device backend, then sign-up and sign-in against the live Firebase
+  # project (with a throwaway account the test deletes).
+  e2e-android:
+    name: End-to-end (Android emulator)
+    needs: analyze-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # Hardware acceleration for the emulator.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run integration tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          # Each line runs on its own; uninstalling between files gives each
+          # one a fresh install, like a new user.
+          script: |
+            flutter test integration_test/app_flow_test.dart -d emulator-5554
+            adb uninstall com.mrhaseebkhalid.expenzo || true
+            flutter test integration_test/firebase_signup_test.dart -d emulator-5554
+
   build-apk:
     name: Build APK
-    needs: analyze-and-test
+    # A release is only built once the app has passed on the emulator.
+    needs: [analyze-and-test, e2e-android]
     # Only build installable artifacts for main, tags and manual runs.
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
