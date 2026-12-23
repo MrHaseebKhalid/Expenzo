@@ -580,7 +580,7 @@ class _DashboardViewState extends State<DashboardView> {
                 margin: EdgeInsets.zero,
                 child: Center(
                   child: simpleText(
-                    "No transactions yet for $_selectedPeriod.",
+                    "No transactions yet for ${_selectedPeriod.toLowerCase()}.",
                     style: R.textStyle.mediumInter().copyWith(
                       fontSize: 13,
                       color: R.colors.dimTextColor,
