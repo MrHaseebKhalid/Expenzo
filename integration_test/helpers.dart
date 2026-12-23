@@ -48,21 +48,34 @@ Future<void> tapOn(WidgetTester tester, Finder finder) async {
   await tester.pump(const Duration(milliseconds: 600));
 }
 
-/// Types [text] into the [index]-th text field on screen.
+/// Types [text] into the [index]-th text field on screen, like a user:
+/// tap the field, wait for it to take focus, then type.
+///
+/// On a device the input connection attaches a frame after focus, so text
+/// sent before that is dropped (seen when re-typing a field after a failed
+/// submit). The helper checks the field really holds [text] and retries.
 Future<void> typeInto(WidgetTester tester, int index, String text) async {
   final field = find.byType(TextFormField).at(index);
-  await tester.ensureVisible(field);
-  await tester.enterText(field, text);
-  await tester.pump(const Duration(milliseconds: 200));
-  final typed = tester
-      .widget<EditableText>(
-        find.descendant(of: field, matching: find.byType(EditableText)),
-      )
-      .controller
-      .text;
-  if (typed != text) {
+  final editable = find.descendant(
+    of: field,
+    matching: find.byType(EditableText),
+  );
+  String typed() => tester.widget<EditableText>(editable).controller.text;
+
+  for (var attempt = 0; attempt < 3 && typed() != text; attempt++) {
+    await tester.ensureVisible(field);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(editable, warnIfMissed: false);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (tester.widget<EditableText>(editable).focusNode.hasFocus) break;
+    }
+    await tester.enterText(field, text);
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+  if (typed() != text) {
     throw TestFailure(
-      'Field $index holds "$typed" after typing "$text".\n'
+      'Field $index holds "${typed()}" after typing "$text".\n'
       'Field values: ${fieldValues().join(' | ')}',
     );
   }
