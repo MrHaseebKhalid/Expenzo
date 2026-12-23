@@ -158,8 +158,7 @@ class _TransactionsHistoryViewState extends State<TransactionsHistoryView> {
         : allTransactions
               .where(
                 (t) =>
-                    t.category.toLowerCase() ==
-                    _selectedCategory.toLowerCase(),
+                    t.category.toLowerCase() == _selectedCategory.toLowerCase(),
               )
               .toList();
 
@@ -300,7 +299,9 @@ class _TransactionsHistoryViewState extends State<TransactionsHistoryView> {
                                 horizontal: FetchPixels.getPixelWidth(20),
                               ),
                               decoration: BoxDecoration(
-                                color: R.colors.redColor.withValues(alpha: 0.15),
+                                color: R.colors.redColor.withValues(
+                                  alpha: 0.15,
+                                ),
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               child: Icon(
@@ -308,8 +309,22 @@ class _TransactionsHistoryViewState extends State<TransactionsHistoryView> {
                                 color: R.colors.redColor,
                               ),
                             ),
-                            onDismissed: (_) {
-                              expenseProvider.deleteExpense(tx.id);
+                            // Swipe deletes immediately; the snackbar
+                            // offers Undo instead of a blocking dialog.
+                            onDismissed: (_) async {
+                              final messenger = ScaffoldMessenger.of(context);
+                              final removed = await expenseProvider
+                                  .deleteExpense(tx.id);
+                              messenger.showSnackBar(
+                                SnackBar(
+                                  content: Text("Deleted \"${tx.title}\""),
+                                  action: SnackBarAction(
+                                    label: "Undo",
+                                    onPressed: () =>
+                                        expenseProvider.restoreExpense(removed),
+                                  ),
+                                ),
+                              );
                             },
                             child: _buildTransactionCard(
                               transaction: tx,
@@ -320,6 +335,7 @@ class _TransactionsHistoryViewState extends State<TransactionsHistoryView> {
                                 Constant.navigateToRoute(
                                   context,
                                   Routes.transactionDetails,
+                                  arguments: tx,
                                 );
                               },
                             ),
