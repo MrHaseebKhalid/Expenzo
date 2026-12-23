@@ -112,18 +112,22 @@ class ProfileView extends StatelessWidget {
             Positioned(
               bottom: 0,
               right: 0,
-              child: Container(
-                width: FetchPixels.getPixelWidth(32),
-                height: FetchPixels.getPixelHeight(32),
-                decoration: BoxDecoration(
-                  color: R.colors.primaryColor,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: R.colors.whiteColor, width: 2),
-                ),
-                child: Icon(
-                  Icons.edit,
-                  size: FetchPixels.getPixelHeight(16),
-                  color: R.colors.whiteColor,
+              child: GestureDetector(
+                onTap: () =>
+                    Constant.navigateToRoute(context, Routes.editProfile),
+                child: Container(
+                  width: FetchPixels.getPixelWidth(32),
+                  height: FetchPixels.getPixelHeight(32),
+                  decoration: BoxDecoration(
+                    color: R.colors.primaryColor,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: R.colors.whiteColor, width: 2),
+                  ),
+                  child: Icon(
+                    Icons.edit,
+                    size: FetchPixels.getPixelHeight(16),
+                    color: R.colors.whiteColor,
+                  ),
                 ),
               ),
             ),
@@ -165,6 +169,13 @@ class ProfileView extends StatelessWidget {
                 title: "Account details",
                 onTap: () {
                   Constant.navigateToRoute(context, Routes.accountDetails);
+                },
+              ),
+              _buildMenuItem(
+                svgIconPath: R.icons.alarmClockIcon,
+                title: "Reminders",
+                onTap: () {
+                  Constant.navigateToRoute(context, Routes.reminders);
                 },
               ),
               _buildMenuItem(
