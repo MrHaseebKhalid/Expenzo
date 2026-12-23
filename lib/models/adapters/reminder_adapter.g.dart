@@ -25,13 +25,14 @@ class HiveReminderAdapter extends TypeAdapter<HiveReminder> {
       category: fields[5] as String,
       description: fields[6] as String?,
       isChecked: fields[7] as bool,
+      amount: (fields[8] as num?)?.toDouble(),
     );
   }
 
   @override
   void write(BinaryWriter writer, HiveReminder obj) {
     writer
-      ..writeByte(8)
+      ..writeByte(9)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -47,7 +48,9 @@ class HiveReminderAdapter extends TypeAdapter<HiveReminder> {
       ..writeByte(6)
       ..write(obj.description)
       ..writeByte(7)
-      ..write(obj.isChecked);
+      ..write(obj.isChecked)
+      ..writeByte(8)
+      ..write(obj.amount);
   }
 
   @override
