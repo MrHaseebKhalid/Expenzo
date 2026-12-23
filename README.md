@@ -1,128 +1,114 @@
 # Expenzo
 
-> **Cross-platform personal finance and expense management app built with Flutter, Firebase, and Hive.**
+> **Personal expense tracker for Android, built with Flutter, Hive and Firebase.**
 
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?style=flat-square&logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-0175C2?style=flat-square&logo=dart&logoColor=white)
 ![Firebase](https://img.shields.io/badge/Firebase-FFCA28?style=flat-square&logo=firebase&logoColor=black)
 ![Hive](https://img.shields.io/badge/Hive-Local_Storage-F59E0B?style=flat-square)
 ![Provider](https://img.shields.io/badge/State-Provider-4F46E5?style=flat-square)
+[![CI](https://github.com/MrHaseebKhalid/Expenzo/actions/workflows/ci.yml/badge.svg)](https://github.com/MrHaseebKhalid/Expenzo/actions/workflows/ci.yml)
 
 ---
 
 ## Overview
 
-**Expenzo** helps users track daily expenses, manage budgets, monitor financial analytics, and set bill reminders with an offline-first architecture backed by local Hive persistence and Firebase cloud synchronization.
+Expenzo helps you record what you spend, set monthly budgets, and see where
+your money goes. It works **offline-first**: everything is stored on the
+phone with Hive and backed up to your account with Cloud Firestore, so a new
+phone or a reinstall picks up where you left off.
+
+**Try it:** download the latest APK from
+[Releases](https://github.com/MrHaseebKhalid/Expenzo/releases).
 
 ---
 
 ## Features
 
-- **Authentication & Security**
-  - Email/password sign-up, sign-in, email verification, and password reset (`firebase_auth`)
-  - Biometric authentication (`local_auth`), PIN entry (`pinput`), and encrypted local storage (`flutter_secure_storage`)
-  - Firebase Auth email action deep linking support
-- **Expense & Transaction Management**
-  - Add, categorize, filter, and review transactions and expenses
-  - Monthly spending comparisons and category breakdowns
-- **Budgets & Reminders**
-  - Set category budgets and track spending progress
-  - Schedule payment/expense reminders with local notifications (`flutter_local_notifications`)
-- **Analytics & Visualization**
-  - Interactive charts powered by `fl_chart` and `syncfusion_flutter_charts`
-  - Dashboard overview with home summary, analytics, and transaction history
-- **Offline Persistence, Cloud Sync & Export**
-  - Local caching with `hive` / `hive_flutter` and cloud sync via `cloud_firestore` & `firebase_storage`
-  - Crash reporting and usage insights via `firebase_crashlytics` and `firebase_analytics`
-  - Export financial reports to **PDF** (`pdf`) and **CSV** (`csv`), and share via `share_plus`
+- **Accounts**: email/password sign-up with email verification, password
+  reset, change password, and in-app account deletion (Firebase
+  Authentication).
+- **Expenses**: add, edit and delete expenses by category and payment method,
+  with Undo, transaction history, filters and sharing.
+- **Budgets**: a monthly total and per-category limits, with progress on the
+  dashboard and budget alerts when an expense crosses 75%, 90% or 100%.
+- **Analytics**: six months of spending against budget, monthly and daily
+  trends, and insights (top category, highest expense day, change vs last month),
+  drawn with `fl_chart`.
+- **Reminders**: bill and payment reminders with local notifications at the
+  time you choose, up to three days early.
+- **Your formats**: six currencies and three date formats, applied
+  everywhere.
+- **Your data**: automatic cloud backup and restore, CSV export, and
+  separate data for each account on a shared phone.
 
 ---
 
-## Tech Stack
+## Tech stack
 
-| Layer | Technologies |
+| Area | Packages |
 | :--- | :--- |
-| **Framework & Language** | Flutter (Dart SDK `^3.9.0`) |
-| **State Management** | `provider` (`^6.1.5+1`) |
-| **Backend & Cloud** | `firebase_core`, `firebase_auth`, `cloud_firestore`, `firebase_storage`, `firebase_analytics`, `firebase_crashlytics` |
-| **Local Storage & Security** | `hive`, `hive_flutter`, `flutter_secure_storage`, `local_auth` |
-| **Charts & UI** | `fl_chart`, `syncfusion_flutter_charts`, `curved_navigation_bar`, `pinput`, `flutter_svg`, `dotted_border` |
-| **Utilities & Export** | `flutter_local_notifications`, `pdf`, `csv`, `share_plus`, `path_provider`, `intl` |
+| Framework | Flutter 3.35, Dart 3.9 |
+| State | `provider` |
+| Local storage | `hive`, `hive_flutter` |
+| Backend | `firebase_auth`, `cloud_firestore`, `firebase_analytics`, `firebase_crashlytics` |
+| Notifications | `flutter_local_notifications`, `timezone`, `flutter_timezone` |
+| UI | `fl_chart`, `flutter_svg`, `dotted_border` |
+| Utilities | `intl`, `crypto`, `share_plus` |
 
 ---
 
-## Project Structure
+## Architecture
+
+Screens talk to providers, providers to services and repositories, and those
+to Hive and Firebase. Authentication and cloud backup sit behind interfaces,
+with offline and in-memory implementations for web, desktop and tests.
 
 ```text
 lib/
-├── main.dart               # App entry point, Hive & Firebase initialization, route setup
-├── base/                   # Base utilities, constants, and responsive sizing helpers
-├── data/                   # Static/seed expense data definitions
-├── models/                 # Domain models (Expense, Budget, Category, Analytics, Reminder, etc.)
-├── provider/               # Provider state classes (AuthProvider, AppProvider)
-├── repositories/           # Data repository abstractions
-├── resources/              # App themes, colors, fonts (Inter), icons, and strings
-├── screens/
-│   ├── auth/               # App starter, onboarding, sign-in, sign-up, email verification, password reset
-│   ├── main_app/           # Home, dashboard, expenses, transactions, budgets, analytics, reminders, profile, settings
-│   └── shared/             # Shared UI widgets
-├── services/               # Auth, Firebase, Hive, Expense, Budget, Transaction, Reminder, Analytics, User services
-├── utils/                  # Named route definitions and app helpers
-└── widgets/                # Reusable UI components
+├── main.dart          # Start-up: Hive, Firebase, providers, session wiring
+├── base/              # Navigation helpers and responsive sizing
+├── models/            # Domain models and Hive adapters
+├── provider/          # ChangeNotifier state (auth, expenses, budgets, reminders, settings)
+├── repositories/      # Auth and cloud backup interfaces + Firebase/offline implementations
+├── resources/         # Colors, fonts, icons, strings, themes
+├── screens/           # Auth/onboarding, main app tabs, details and settings screens
+├── services/          # Hive stores, user session, cloud sync, notifications, export
+├── utils/             # Routes, validators, logging
+└── widgets/           # Reusable UI components
 ```
 
----
-
-## Getting Started
-
-### Prerequisites
-
-- **Flutter SDK** (with Dart SDK `^3.9.0`)
-- **Android Studio / Xcode** (for Android or iOS builds)
-- A configured **Firebase** project (Authentication, Cloud Firestore, Storage, Analytics, Crashlytics)
-
-### Installation & Running
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/MrHaseebKhalid/expenzo-flutter.git
-   cd expenzo-flutter
-   ```
-
-2. **Install dependencies:**
-   ```bash
-   flutter pub get
-   ```
-
-3. **Generate Hive adapters (if modifying models):**
-   ```bash
-   dart run build_runner build --delete-conflicting-outputs
-   ```
-
-4. **Run the app:**
-   ```bash
-   flutter run
-   ```
-
-5. **Run tests:**
-   ```bash
-   flutter test
-   ```
+Read more in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ---
 
-## Firebase & Deep Link Setup
+## Getting started
 
-- **Android:** Place your Firebase config at `android/app/google-services.json`.
-- **iOS:** Place your Firebase config at `ios/Runner/GoogleService-Info.plist`.
-- **Security Tip:** Enforce strict Firestore and Storage Security Rules (and enable Firebase App Check) before shipping to production.
+```bash
+git clone https://github.com/MrHaseebKhalid/Expenzo.git
+cd Expenzo
+flutter pub get
+flutter run
+```
+
+Run the checks that CI runs:
+
+```bash
+flutter analyze
+flutter test
+```
+
+Release signing, Firebase and Google Play steps are in
+[docs/SETUP.md](docs/SETUP.md).
 
 ---
 
 ## Documentation
 
-- [Architecture](./docs/ARCHITECTURE.md)
-- [Roadmap](./docs/ROADMAP.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Setup & release guide](docs/SETUP.md)
+- [Privacy policy](docs/privacy-policy.md)
 
 ---
 
