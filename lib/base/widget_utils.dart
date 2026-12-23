@@ -1,6 +1,5 @@
 import "package:flutter/material.dart";
 import "package:flutter_svg/flutter_svg.dart";
-import "package:pinput/pinput.dart";
 import "../resources/resources.dart";
 import "resizer/fetch_pixels.dart";
 
@@ -51,24 +50,6 @@ Widget getTextFieldText(String text) {
         textScaler: TextScaler.linear(FetchPixels.getTextScale()),
         style: R.textStyle.mediumInter().copyWith(fontSize: 14),
       ),
-    ),
-  );
-}
-
-PinTheme getPinTheme({Color? color}) {
-  return PinTheme(
-    height: FetchPixels.getPixelHeight(55.74),
-    width: FetchPixels.getPixelWidth(55.74),
-    textStyle: R.textStyle.semiBoldInter().copyWith(
-      fontSize: 22,
-      color: R.colors.secondaryColor,
-    ),
-    decoration: BoxDecoration(
-      border: BoxBorder.all(
-        color: color ?? R.colors.primaryColor,
-        width: (color == null) ? 2 : 3,
-      ),
-      borderRadius: BorderRadius.circular(FetchPixels.getPixelHeight(12.0)),
     ),
   );
 }
