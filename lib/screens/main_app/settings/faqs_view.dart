@@ -43,6 +43,11 @@ class _FAQsViewState extends State<FAQsView> {
           "Yes. Go to Profile > Settings and pick a currency and date format. Every amount and date in the app updates right away.",
     ),
     FAQItem(
+      question: "How do I export my expenses?",
+      answer:
+          "Go to Profile > Settings > Export expenses (CSV). Expenzo creates a spreadsheet file of every expense, and you can save it to your files, email it or open it in Excel or Google Sheets.",
+    ),
+    FAQItem(
       question: "Is my data shared between accounts?",
       answer:
           "No. Each account keeps its own expenses, budgets, reminders and settings, even when several accounts sign in on the same phone.",
