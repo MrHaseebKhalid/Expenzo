@@ -1,11 +1,17 @@
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
+import "package:expenzo/provider/auth_provider.dart";
+import "package:expenzo/provider/expense_provider.dart";
+import "package:expenzo/provider/settings_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_container.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/flutter_svg.dart";
+import "package:intl/intl.dart";
+import "package:provider/provider.dart";
 
+/// Read-only summary of the signed-in account and how much it has tracked.
 class AccountDetailsView extends StatelessWidget {
   const AccountDetailsView({super.key});
 
@@ -74,6 +80,16 @@ class AccountDetailsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final expenses = context.watch<ExpenseProvider>();
+    final user = auth.user;
+    final createdAt = user?.createdAt;
+    final totalTracked = expenses.expenses.fold<double>(
+      0,
+      (sum, expense) => sum + expense.amount,
+    );
+    final verified = auth.accountState == AccountState.verified;
+
     return Scaffold(
       backgroundColor: R.colors.bgColor,
       body: Column(
@@ -105,18 +121,22 @@ class AccountDetailsView extends StatelessWidget {
                   _buildInfoCard(
                     iconPath: R.icons.parameterIcon,
                     label: "Account Status",
-                    value: "Active",
-                    valueColor: const Color(0xFF4CAF50),
+                    value: verified ? "Active" : "Email not verified",
+                    valueColor: verified
+                        ? const Color(0xFF4CAF50)
+                        : R.colors.redColor,
                   ),
                   _buildInfoCard(
                     iconPath: R.icons.calenderIcon,
                     label: "Member Since",
-                    value: "January 2025",
+                    value: createdAt == null
+                        ? "Unknown"
+                        : DateFormat.yMMMM().format(createdAt),
                   ),
                   _buildInfoCard(
                     iconPath: R.icons.mailIcon,
                     label: "Email",
-                    value: "markrober@gmail.com",
+                    value: auth.userEmail,
                   ),
                   getVerSpace(30),
 
@@ -128,12 +148,14 @@ class AccountDetailsView extends StatelessWidget {
                   _buildInfoCard(
                     iconPath: R.icons.categoryIcon,
                     label: "Total Transactions",
-                    value: "156",
+                    value: NumberFormat.decimalPattern().format(
+                      expenses.transactions.length,
+                    ),
                   ),
                   _buildInfoCard(
                     iconPath: R.icons.coinsIcon,
                     label: "Total Expenses Tracked",
-                    value: "\$12,450.00",
+                    value: context.money(totalTracked),
                   ),
                   getVerSpace(30),
                 ],
