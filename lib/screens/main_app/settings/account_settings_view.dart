@@ -113,7 +113,9 @@ class AccountSettingsView extends StatelessWidget {
                     svgIconPath: R.icons.passwordIcon,
                     title: "Change Password",
                     showChevron: true,
-                    onTap: () {},
+                    onTap: () {
+                      Constant.navigateToRoute(context, Routes.changePassword);
+                    },
                   ),
                   getVerSpace(15),
                   _buildSettingTile(
