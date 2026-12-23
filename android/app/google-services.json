@@ -7,9 +7,9 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:930373818547:android:540b4f582a7de5790df8c6",
+        "mobilesdk_app_id": "1:930373818547:android:ac7af8b1edf9adec0df8c6",
         "android_client_info": {
-          "package_name": "com.example.expenzo"
+          "package_name": "com.mrhaseebkhalid.expenzo"
         }
       },
       "oauth_client": [],
