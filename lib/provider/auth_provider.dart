@@ -1,9 +1,9 @@
 import "package:expenzo/utils/logger.dart";
 import "dart:async";
 
+import "package:expenzo/models/app_user.dart";
+import "package:expenzo/repositories/auth_repository.dart";
 import "package:flutter/material.dart";
-import "package:firebase_auth/firebase_auth.dart";
-import "../services/auth_service.dart";
 
 /// Account state enumeration
 enum AccountState {
@@ -29,15 +29,20 @@ class AuthProvider with ChangeNotifier {
   bool eyeButtonAllow4 = false;
   bool eyeButtonAllow5 = false;
 
-  // Firebase Authentication State
-  final AuthService _authService = AuthService.instance;
-  User? _user;
+  // Authentication state, sourced from the injected [AuthRepository].
+  final AuthRepository _authRepository;
+  AppUser? _user;
+  bool _isInitialized = false;
   bool _isLoading = false;
   String? _errorMessage;
-  StreamSubscription<User?>? _authSubscription;
+  StreamSubscription<AppUser?>? _authSubscription;
   AccountState _accountState = AccountState.guest;
 
-  User? get user => _user;
+  AppUser? get user => _user;
+
+  /// False until the backend has reported the restored session (or its
+  /// absence). The splash screen waits for this before routing.
+  bool get isInitialized => _isInitialized;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool get isAuthenticated => _user != null;
@@ -45,44 +50,41 @@ class AuthProvider with ChangeNotifier {
   AccountState get accountState => _accountState;
 
   String get userFullName {
-    final display = _user?.displayName?.trim();
-    if (display != null && display.isNotEmpty) return display;
-    final emailPrefix = _user?.email?.split('@').first;
-    if (emailPrefix != null && emailPrefix.isNotEmpty) return emailPrefix;
+    final display = _user?.displayName.trim() ?? '';
+    if (display.isNotEmpty) return display;
+    final emailPrefix = _user?.email.split('@').first ?? '';
+    if (emailPrefix.isNotEmpty) return emailPrefix;
     return 'Expenzo User';
   }
 
   String get userFirstName {
-    final display = _user?.displayName?.trim();
-    if (display != null && display.isNotEmpty) {
-      return display.split(RegExp(r'\s+')).first;
-    }
-    final emailPrefix = _user?.email?.split('@').first;
-    if (emailPrefix != null && emailPrefix.isNotEmpty) return emailPrefix;
+    final display = _user?.displayName.trim() ?? '';
+    if (display.isNotEmpty) return display.split(RegExp(r'\s+')).first;
+    final emailPrefix = _user?.email.split('@').first ?? '';
+    if (emailPrefix.isNotEmpty) return emailPrefix;
     return 'there';
   }
 
   String get userEmail => _user?.email ?? 'Not signed in';
 
-  AuthProvider() {
-    _initAuth();
+  AuthProvider({required AuthRepository authRepository})
+    : _authRepository = authRepository {
+    _authSubscription = _authRepository.authStateChanges().listen(_setUser);
   }
 
-  void _initAuth() {
-    _authSubscription = _authService.authStateChanges.listen((User? user) {
-      _user = user;
-
-      // Update account state based on user status
-      if (user == null) {
-        _accountState = AccountState.guest;
-      } else if (user.emailVerified == true) {
-        _accountState = AccountState.verified;
-      } else {
-        _accountState = AccountState.unverified;
-      }
-
-      notifyListeners();
-    });
+  /// Single place where the account (and the derived [AccountState]) changes.
+  void _setUser(AppUser? user) {
+    _user = user;
+    _isInitialized = true;
+    if (user == null) {
+      _accountState = AccountState.guest;
+    } else if (user.emailVerified ||
+        !_authRepository.requiresEmailVerification) {
+      _accountState = AccountState.verified;
+    } else {
+      _accountState = AccountState.unverified;
+    }
+    notifyListeners();
   }
 
   @override
@@ -154,166 +156,75 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  // Firebase Authentication Methods
+  // Authentication actions. Each one toggles [isLoading], records a
+  // user-facing [errorMessage] on failure and rethrows so screens can react.
 
   Future<void> registerWithEmailAndPassword({
     required String email,
     required String password,
     String? displayName,
-  }) async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
-
-      await _authService.registerWithEmailAndPassword(
+  }) {
+    return _run(() async {
+      final user = await _authRepository.register(
         email: email,
         password: password,
+        displayName: displayName?.trim() ?? '',
       );
-
-      final trimmedName = displayName?.trim();
-      if (trimmedName != null && trimmedName.isNotEmpty) {
-        await _authService.updateDisplayName(trimmedName);
-        await _authService.reloadUser();
-        _user = FirebaseAuth.instance.currentUser;
-      }
-
-      _isLoading = false;
-      notifyListeners();
-    } on FirebaseAuthException catch (e) {
-      _isLoading = false;
-      _errorMessage = _getErrorMessage(e.code);
-      notifyListeners();
-      rethrow;
-    } catch (e) {
-      _isLoading = false;
-      _errorMessage = 'An unexpected error occurred. Please try again.';
-      notifyListeners();
-      rethrow;
-    }
+      _setUser(user);
+    });
   }
 
   Future<void> signInWithEmailAndPassword({
     required String email,
     required String password,
-  }) async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
-
-      await _authService.signInWithEmailAndPassword(
+  }) {
+    return _run(() async {
+      final user = await _authRepository.signIn(
         email: email,
         password: password,
       );
-
-      _isLoading = false;
-      notifyListeners();
-    } on FirebaseAuthException catch (e) {
-      _isLoading = false;
-      _errorMessage = _getErrorMessage(e.code);
-      notifyListeners();
-      rethrow;
-    } catch (e) {
-      _isLoading = false;
-      _errorMessage = 'An unexpected error occurred. Please try again.';
-      notifyListeners();
-      rethrow;
-    }
+      _setUser(user);
+    });
   }
 
-  Future<void> sendPasswordResetEmail(String email) async {
+  Future<void> sendPasswordResetEmail(String email) =>
+      _run(() => _authRepository.sendPasswordResetEmail(email));
+
+  Future<void> sendEmailVerification() =>
+      _run(_authRepository.sendEmailVerification);
+
+  /// Pulls fresh account data (verification flag, display name).
+  Future<void> reloadUser() => _run(() async {
+    _setUser(await _authRepository.reload());
+  });
+
+  Future<void> updateDisplayName(String displayName) => _run(() async {
+    await _authRepository.updateDisplayName(displayName);
+    _setUser(_authRepository.currentUser);
+  });
+
+  Future<void> signOut() => _run(() async {
+    await _authRepository.signOut();
+    _setUser(null);
+  });
+
+  /// Shared loading / error bookkeeping for every auth action.
+  Future<void> _run(Future<void> Function() action) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
     try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
-
-      await _authService.sendPasswordResetEmail(email);
-
-      _isLoading = false;
-      notifyListeners();
-    } on FirebaseAuthException catch (e) {
-      _isLoading = false;
+      await action();
+    } on AuthException catch (e) {
       _errorMessage = _getErrorMessage(e.code);
-      notifyListeners();
       rethrow;
     } catch (e) {
-      _isLoading = false;
+      AppLogger.e('Unexpected auth failure', e);
       _errorMessage = 'An unexpected error occurred. Please try again.';
-      notifyListeners();
       rethrow;
-    }
-  }
-
-  Future<void> sendEmailVerification() async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
-
-      await _authService.sendEmailVerification();
-
+    } finally {
       _isLoading = false;
       notifyListeners();
-    } on FirebaseAuthException catch (e) {
-      _isLoading = false;
-      _errorMessage = _getErrorMessage(e.code);
-      notifyListeners();
-      rethrow;
-    } catch (e) {
-      _isLoading = false;
-      _errorMessage = 'An unexpected error occurred. Please try again.';
-      notifyListeners();
-      rethrow;
-    }
-  }
-
-  Future<void> reloadUser() async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
-
-      await _authService.reloadUser();
-
-      // Update _user with fresh data from Firebase after reload
-      _user = FirebaseAuth.instance.currentUser;
-      notifyListeners();
-
-      _isLoading = false;
-    } on FirebaseAuthException catch (e) {
-      _isLoading = false;
-      _errorMessage = _getErrorMessage(e.code);
-      notifyListeners();
-      rethrow;
-    } catch (e) {
-      _isLoading = false;
-      _errorMessage = 'An unexpected error occurred. Please try again.';
-      notifyListeners();
-      rethrow;
-    }
-  }
-
-  Future<void> signOut() async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
-
-      await _authService.signOut();
-
-      _isLoading = false;
-      notifyListeners();
-    } on FirebaseAuthException catch (e) {
-      _isLoading = false;
-      _errorMessage = _getErrorMessage(e.code);
-      notifyListeners();
-      rethrow;
-    } catch (e) {
-      _isLoading = false;
-      _errorMessage = 'An unexpected error occurred. Please try again.';
-      notifyListeners();
-      rethrow;
     }
   }
 
@@ -327,7 +238,8 @@ class AuthProvider with ChangeNotifier {
       case 'user-not-found':
         return 'No user found with this email.';
       case 'wrong-password':
-        return 'Wrong password provided.';
+      case 'invalid-credential':
+        return 'Incorrect email or password.';
       case 'email-already-in-use':
         return 'Email already in use.';
       case 'invalid-email':
@@ -342,6 +254,10 @@ class AuthProvider with ChangeNotifier {
         return 'Invalid verification code. Please try again.';
       case 'expired-action-code':
         return 'The verification link has expired. Please request a new one.';
+      case 'network-request-failed':
+        return 'No internet connection. Check your network and try again.';
+      case 'requires-recent-login':
+        return 'Please sign in again to continue.';
       case 'email-not-verified':
         return 'Please verify your email before continuing.';
       default:
