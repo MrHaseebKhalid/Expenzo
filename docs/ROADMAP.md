@@ -49,7 +49,7 @@ Goal: a clean, testable core that every later phase builds on.
 - Change password and delete account (with re-authentication).
 - Reminders reachable from the profile.
 
-## Phase 3 — UI completion & polish ⏳
+## Phase 3 — UI completion & polish ✅
 
 - Currency and date format applied everywhere money and dates are shown.
 - Empty, loading and error states on every list and chart.
