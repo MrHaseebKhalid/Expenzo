@@ -93,7 +93,7 @@ class LocalNotificationService implements NotificationService {
 
     await _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('ic_notification'),
         // Permission is requested when the user first needs notifications,
         // not on the first launch.
         iOS: DarwinInitializationSettings(
