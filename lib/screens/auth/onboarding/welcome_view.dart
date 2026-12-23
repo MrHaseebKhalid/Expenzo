@@ -1,8 +1,10 @@
 import "package:expenzo/base/constant.dart";
 import "package:expenzo/base/widget_utils.dart";
+import "package:expenzo/provider/settings_provider.dart";
 import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_button.dart";
 import "package:flutter/material.dart";
+import "package:provider/provider.dart";
 
 import "../../../base/resizer/fetch_pixels.dart";
 import "../../../resources/resources.dart";
@@ -72,8 +74,13 @@ class WelcomeView extends StatelessWidget {
                 getVerSpace(320),
                 MyButton(
                   buttonText: "Let’s Go",
-                  onTap: () {
-                    Constant.navigateToRoute(context, Routes.appView);
+                  onTap: () async {
+                    await context.read<SettingsProvider>().update(
+                      (s) => s.copyWith(onboardingComplete: true),
+                    );
+                    if (context.mounted) {
+                      Constant.resetToRoute(context, Routes.appView);
+                    }
                   },
                 ),
               ],

@@ -117,7 +117,10 @@ class AuthProvider with ChangeNotifier {
   }
 
   void createOpenerController() {
+    // Reset the carousel state so it auto-advances again after a sign-out.
     openerPageController = PageController();
+    openerCondition = true;
+    currentOpenerValue = 0;
   }
 
   void disposeOpenerController() {

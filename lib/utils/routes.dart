@@ -24,7 +24,10 @@ import 'package:expenzo/screens/auth/onboarding/welcome_view.dart';
 import 'package:expenzo/screens/auth/password_reset/forget_password_email_view.dart';
 import 'package:expenzo/screens/auth/sign_in/sign_in_view.dart';
 import 'package:expenzo/screens/shared/widgets/set_budget_view.dart';
+import 'package:expenzo/base/constant.dart';
+import 'package:expenzo/provider/settings_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class Routes {
   // Auth screens
@@ -36,6 +39,7 @@ class Routes {
   static const String welcome = '/welcome';
   static const String initialDetails = '/initial-details';
   static const String setBudget = '/set-budget';
+  static const String onboardingBudget = '/onboarding/budget';
 
   // Main screens
   static const String appView = '/appView';
@@ -82,6 +86,8 @@ class AppRoutes {
       Routes.welcome: (context) => const WelcomeView(),
       Routes.initialDetails: (context) => const InitialDetailsView(),
       Routes.setBudget: (context) => const SetBudgetView(),
+      Routes.onboardingBudget: (context) =>
+          const SetBudgetView(isOnboarding: true),
       Routes.forgetPasswordEmail: (context) => const ForgetPasswordEmailView(),
 
       // App view
@@ -119,11 +125,13 @@ class AppRoutes {
     };
   }
 
-  static void navigateTo(BuildContext context, String route) {
-    Navigator.pushNamed(context, route);
-  }
-
-  static void navigateBack(BuildContext context) {
-    Navigator.pop(context);
+  /// Sends a verified account to the app, or to first-run onboarding when
+  /// it has not chosen its preferences and budget yet.
+  static void enterApp(BuildContext context) {
+    final onboarded = context.read<SettingsProvider>().onboardingComplete;
+    Constant.resetToRoute(
+      context,
+      onboarded ? Routes.appView : Routes.initialDetails,
+    );
   }
 }

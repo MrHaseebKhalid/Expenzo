@@ -129,7 +129,7 @@ class _EmailVerificationSentViewState extends State<EmailVerificationSentView> {
               duration: Duration(seconds: 3),
             ),
           );
-          Constant.navigateToRoute(context, Routes.signIn);
+          AppRoutes.enterApp(context);
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(

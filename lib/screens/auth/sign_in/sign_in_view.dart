@@ -45,7 +45,7 @@ class _SignInViewState extends State<SignInView> {
 
       if (mounted) {
         if (authProvider.isEmailVerified) {
-          Constant.navigateToRoute(context, Routes.initialDetails);
+          AppRoutes.enterApp(context);
         } else {
           // Navigate to email verification screen
           Constant.moveToNext(
@@ -238,7 +238,9 @@ class _SignInViewState extends State<SignInView> {
                       ),
                       GestureDetector(
                         onTap: () {
-                          Constant.navigateToRoute(context, Routes.signUp);
+                          Navigator.of(
+                            context,
+                          ).pushReplacementNamed(Routes.signUp);
                         },
                         child: Padding(
                           padding: EdgeInsets.symmetric(
