@@ -4,10 +4,12 @@ class AppStrings {
 
   final String appName = "Expenzo";
   final String appLogoText = "YOUR FINANCE ASSISTANT";
-  final String firstOpenerText = "Get a clear overview of all your Finances.";
-  final String firstOpenerTextBold = "“Track faster and decide better.”";
-  final String secondOpenerText = "Keep a sight on your Financial Habits.";
-  final String secondOpenerTextBold = "“Analyze more, Save more.”";
+  final String firstOpenerTitle = "Track faster, decide better";
+  final String firstOpenerText =
+      "See every expense and where your money goes, at a glance.";
+  final String secondOpenerTitle = "Analyze more, save more";
+  final String secondOpenerText =
+      "Set budgets, spot your spending habits and get reminded before bills are due.";
   final String welcomeText = "Hi 👋 Welcome to Expenzo";
   final String signInText = "Sign in to your account";
   final String subCategoryText =
