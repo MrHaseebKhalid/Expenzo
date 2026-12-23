@@ -52,10 +52,10 @@ class Expense {
         (e) => e.name == json['category'],
         orElse: () => ExpenseCategory.others,
       ),
-      amount: json['amount'] as double,
+      amount: (json['amount'] as num).toDouble(),
       date: DateTime.parse(json['date'] as String),
       description: json['description'] as String?,
-      percentage: json['percentage'] as double? ?? 0.0,
+      percentage: (json['percentage'] as num?)?.toDouble() ?? 0.0,
     );
   }
 

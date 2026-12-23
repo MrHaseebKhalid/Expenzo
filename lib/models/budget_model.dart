@@ -48,8 +48,8 @@ class Budget {
     return Budget(
       id: json['id'] as String,
       month: json['month'] as String,
-      totalBudget: json['totalBudget'] as double,
-      totalExpenses: json['totalExpenses'] as double,
+      totalBudget: (json['totalBudget'] as num).toDouble(),
+      totalExpenses: (json['totalExpenses'] as num).toDouble(),
       categories: (json['categories'] as List<dynamic>)
           .map((e) => BudgetCategory.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -120,8 +120,8 @@ class BudgetCategory {
   factory BudgetCategory.fromJson(Map<String, dynamic> json) {
     return BudgetCategory(
       name: json['name'] as String,
-      amount: json['amount'] as double,
-      color: json['color'] as int,
+      amount: (json['amount'] as num).toDouble(),
+      color: (json['color'] as num).toInt(),
       icon: json['icon'] as String,
     );
   }
