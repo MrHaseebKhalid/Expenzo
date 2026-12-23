@@ -58,6 +58,49 @@ provider on sign-in, and clears them on sign-out, so accounts on the same
 device never see each other's records. Data from single-user builds is
 migrated once into the first account that signs in.
 
+## Cloud backup
+
+Accounts signed in with Firebase are mirrored to Cloud Firestore under
+`users/{uid}/{collection}/{recordId}` (expenses, transactions, budgets,
+reminders and one settings record). `firestore.rules` lets a signed-in user
+read and write only their own `users/{uid}`.
+
+`CloudSync` (`lib/services/cloud_sync.dart`) does the mirroring through the
+`CloudBackupRepository` interface (`FirestoreBackupRepository` in production,
+an in-memory fake in tests):
+
+- **Restore**: when a device has no local data for the account, sign-in waits
+  up to 10 seconds for the backup and loads it into Hive.
+- **Upload**: every provider change is diffed against fingerprints (SHA-1 of
+  each record's JSON) of what was last uploaded, and only changed or deleted
+  records are written, 3 seconds after the last change. The fingerprints are
+  stored in the account's settings box, so edits made offline or while the
+  app was closed are uploaded on the next start. Firestore queues writes made
+  offline.
+- **Sign-out** flushes pending changes and leaves the backup untouched.
+  **Account deletion** confirms the password, deletes the backup while the
+  account can still write to it, then deletes the account and its local data.
+
+Hive stays the source of truth; the app never reads Firestore except to
+restore.
+
+## Notifications
+
+`NotificationService` wraps `flutter_local_notifications` (Android and iOS)
+and has a no-op implementation for web, desktop and tests.
+
+- `ReminderNotifications` re-plans every reminder's notification whenever the
+  reminders or the notification preferences change: it fires the chosen
+  number of days before the due date at the chosen time, or on the due date
+  if that moment has passed. Delivery is inexact, so the app needs no
+  exact-alarm permission.
+- `BudgetAlertService` wraps saving an expense, compares the month's
+  spending before and after, and notifies once when a total or category
+  budget crosses the chosen threshold (75%, 90% or exceeded).
+
+Notification permission is requested when a reminder is saved or
+notifications are switched on, not at first launch.
+
 ## State
 
 | Provider | Owns |
@@ -85,6 +128,7 @@ onboarding (preferences → budget → welcome) until it is complete.
 ## Testing
 
 `test/` covers the providers, Hive scoping and migration, settings
-persistence and the offline auth backend. CI (`.github/workflows/ci.yml`) runs
+persistence, the offline auth backend, spending insights, reminder and budget
+notifications, CSV export and cloud sync (against an in-memory backup). CI (`.github/workflows/ci.yml`) runs
 `flutter analyze` and `flutter test` on every push and pull request and builds
 the APK on `main`.
