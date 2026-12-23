@@ -70,12 +70,19 @@ class FieldValidator {
     return null;
   }
 
+  /// Parses a typed amount, ignoring currency symbols, spaces and thousands
+  /// separators ("Rs 1,250.50" -> 1250.5). Returns `null` if no number.
+  static double? parseAmount(String? value) {
+    if (value == null) return null;
+    final cleaned = value.replaceAll(RegExp(r"[^0-9.]"), "");
+    return cleaned.isEmpty ? null : double.tryParse(cleaned);
+  }
+
   static String? validateAmount(String? value) {
     if (value == null || value.trim().isEmpty) {
       return "Amount is Required";
     }
-    final cleaned = value.trim().replaceAll(r"$", "").replaceAll(",", "");
-    final amount = double.tryParse(cleaned);
+    final amount = parseAmount(value);
     if (amount == null) {
       return "Please enter a valid amount";
     }
