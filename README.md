@@ -98,6 +98,14 @@ flutter analyze
 flutter test
 ```
 
+End-to-end tests run the app on a connected phone or emulator. The second
+one creates a throwaway account in Firebase and deletes it afterwards:
+
+```bash
+flutter test integration_test/app_flow_test.dart
+flutter test integration_test/firebase_signup_test.dart
+```
+
 Release signing, Firebase and Google Play steps are in
 [docs/SETUP.md](docs/SETUP.md).
 
