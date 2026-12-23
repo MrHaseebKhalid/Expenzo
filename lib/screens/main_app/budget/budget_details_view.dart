@@ -11,6 +11,7 @@ import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_button.dart";
 import "package:expenzo/widgets/my_container.dart";
 import "package:expenzo/widgets/selection_bottom_sheet.dart";
+import "package:expenzo/widgets/two_column_rows.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/flutter_svg.dart";
 import "package:intl/intl.dart";
@@ -204,14 +205,7 @@ class _BudgetDetailsViewState extends State<BudgetDetailsView> {
                   style: R.textStyle.semiBoldInter().copyWith(fontSize: 17),
                 ),
                 getVerSpace(15),
-                GridView.count(
-                  shrinkWrap: true,
-                  padding: EdgeInsets.zero,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: 2,
-                  mainAxisSpacing: FetchPixels.getPixelHeight(15),
-                  crossAxisSpacing: FetchPixels.getPixelWidth(15),
-                  childAspectRatio: 1.25,
+                TwoColumnRows(
                   children: [
                     for (final category in ExpenseCategory.values)
                       _CategoryCard(
@@ -364,6 +358,8 @@ class _CategoryCard extends StatelessWidget {
                     children: [
                       simpleText(
                         category.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: R.textStyle.semiBoldInter().copyWith(
                           fontSize: 13,
                           color: color,
@@ -372,6 +368,8 @@ class _CategoryCard extends StatelessWidget {
                       getVerSpace(4),
                       simpleText(
                         "Spent: ${context.money(spent)}",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: R.textStyle.mediumInter().copyWith(
                           fontSize: 12,
                           color: R.colors.dimTextColor,
@@ -389,6 +387,8 @@ class _CategoryCard extends StatelessWidget {
                 Flexible(
                   child: simpleText(
                     limit > 0 ? context.money(limit) : "No limit",
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: R.textStyle.boldInter().copyWith(
                       fontSize: 16,
                       color: limit > 0

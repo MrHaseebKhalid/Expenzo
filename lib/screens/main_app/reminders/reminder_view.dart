@@ -117,13 +117,15 @@ class _ReminderViewState extends State<ReminderView> {
                   children: [
                     simpleText(
                       reminder.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: R.textStyle.boldInter().copyWith(fontSize: 14),
                     ),
                     getVerSpace(5),
                     Row(
                       children: [
                         simpleText(
-                          "Status : ",
+                          "Status: ",
                           style: R.textStyle.mediumInter().copyWith(
                             fontSize: 12,
                             color: R.colors.dimTextColor,
@@ -137,11 +139,15 @@ class _ReminderViewState extends State<ReminderView> {
                           ),
                           getHorSpace(4),
                         ],
-                        simpleText(
-                          liveStatus.displayName,
-                          style: R.textStyle.mediumInter().copyWith(
-                            fontSize: 12,
-                            color: statusIconColor,
+                        Flexible(
+                          child: simpleText(
+                            liveStatus.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: R.textStyle.mediumInter().copyWith(
+                              fontSize: 12,
+                              color: statusIconColor,
+                            ),
                           ),
                         ),
                       ],
@@ -154,7 +160,7 @@ class _ReminderViewState extends State<ReminderView> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   simpleText(
-                    "Final Date : $formattedDate",
+                    "Due $formattedDate",
                     style: R.textStyle.mediumInter().copyWith(
                       fontSize: 11,
                       color: R.colors.dimTextColor,
