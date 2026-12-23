@@ -56,8 +56,10 @@ class AuthProvider with ChangeNotifier {
   AuthProvider({
     required AuthRepository authRepository,
     Future<void> Function(AppUser? user)? onAccountChanged,
+    Future<void> Function(String uid)? onAccountDeleting,
     Future<void> Function(String uid)? onAccountDeleted,
   }) : _authRepository = authRepository,
+       _onAccountDeleting = onAccountDeleting,
        _onAccountChanged = onAccountChanged,
        _onAccountDeleted = onAccountDeleted {
     _authSubscription = _authRepository.authStateChanges().listen(_applyUser);
@@ -66,6 +68,10 @@ class AuthProvider with ChangeNotifier {
   /// Called before the UI learns about a different account (sign-in, sign-out
   /// or switch), so that account's data is ready when screens rebuild.
   final Future<void> Function(AppUser? user)? _onAccountChanged;
+
+  /// Called once the password is confirmed and before the account is
+  /// deleted, while the account may still remove its cloud data.
+  final Future<void> Function(String uid)? _onAccountDeleting;
 
   /// Called after the backend deleted the account, to erase its local data.
   final Future<void> Function(String uid)? _onAccountDeleted;
@@ -163,6 +169,10 @@ class AuthProvider with ChangeNotifier {
   /// Deletes the account in the backend, then its data on this device.
   Future<void> deleteAccount({required String password}) => _run(() async {
     final uid = _user?.uid;
+    // Check the password first so a typo can't erase the cloud backup of an
+    // account that then fails to delete.
+    await _authRepository.verifyPassword(password);
+    if (uid != null) await _onAccountDeleting?.call(uid);
     await _authRepository.deleteAccount(password: password);
     await _applyUser(null);
     // Queued behind the sign-out above, so no screen reads the boxes while

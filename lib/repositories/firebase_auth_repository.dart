@@ -79,6 +79,10 @@ class FirebaseAuthRepository implements AuthRepository {
       });
 
   @override
+  Future<void> verifyPassword(String password) =>
+      _guard('verifyPassword', () => _reauthenticate(password));
+
+  @override
   Future<void> changePassword({
     required String currentPassword,
     required String newPassword,

@@ -75,6 +75,7 @@ void main() async {
           create: (_) => AuthProvider(
             authRepository: authRepository,
             onAccountChanged: session.switchTo,
+            onAccountDeleting: session.deleteCloudData,
             onAccountDeleted: session.deleteAccountData,
           ),
         ),

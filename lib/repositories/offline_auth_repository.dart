@@ -108,6 +108,11 @@ class OfflineAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> verifyPassword(String password) async {
+    _verifiedKey(password);
+  }
+
+  @override
   Future<void> changePassword({
     required String currentPassword,
     required String newPassword,

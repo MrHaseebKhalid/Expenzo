@@ -36,6 +36,10 @@ abstract class AuthRepository {
 
   Future<void> updateDisplayName(String displayName);
 
+  /// Throws an [AuthException] unless [password] is the signed-in
+  /// account's password. Also refreshes Firebase's recent-login check.
+  Future<void> verifyPassword(String password);
+
   /// Changes the password after re-checking [currentPassword].
   Future<void> changePassword({
     required String currentPassword,
