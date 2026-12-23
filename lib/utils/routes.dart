@@ -1,4 +1,5 @@
 import 'package:expenzo/models/reminder_model.dart';
+import 'package:expenzo/models/transaction_model.dart';
 import 'package:expenzo/screens/main_app/app_view.dart';
 import 'package:expenzo/screens/main_app/settings/account_settings_view.dart';
 import 'package:expenzo/screens/main_app/expenses/add_expense_view.dart';
@@ -94,7 +95,9 @@ class AppRoutes {
       Routes.appView: (context) => const AppView(),
 
       // Expense screens
-      Routes.addExpense: (context) => const AddExpenseView(),
+      Routes.addExpense: (context) => AddExpenseView(
+        transaction: ModalRoute.of(context)?.settings.arguments as Transaction?,
+      ),
       Routes.expenseHistory: (context) => const ExpenseHistoryView(),
       Routes.expenseDetails: (context) => const ExpenseDetailsView(),
 

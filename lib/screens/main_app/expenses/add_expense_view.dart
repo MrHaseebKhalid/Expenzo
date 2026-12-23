@@ -1,18 +1,25 @@
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
+import "package:expenzo/models/expense_model.dart";
+import "package:expenzo/models/transaction_model.dart";
 import "package:expenzo/provider/expense_provider.dart";
+import "package:expenzo/provider/settings_provider.dart";
 import "package:expenzo/resources/resources.dart";
+import "package:expenzo/utils/validator.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
 import "package:expenzo/widgets/my_button.dart";
 import "package:expenzo/widgets/my_text_field.dart";
 import "package:expenzo/widgets/selection_bottom_sheet.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/flutter_svg.dart";
-import "package:intl/intl.dart";
 import "package:provider/provider.dart";
 
+/// Form for recording a new expense, or editing [transaction] when given.
 class AddExpenseView extends StatefulWidget {
-  const AddExpenseView({super.key});
+  const AddExpenseView({super.key, this.transaction});
+
+  /// The expense to edit; `null` creates a new one.
+  final Transaction? transaction;
 
   @override
   State<AddExpenseView> createState() => _AddExpenseViewState();
@@ -28,6 +35,25 @@ class _AddExpenseViewState extends State<AddExpenseView> {
   String _paymentMethod = "";
   String _category = "";
   DateTime _selectedDate = DateTime.now();
+
+  bool get _isEditing => widget.transaction != null;
+
+  @override
+  void initState() {
+    super.initState();
+    // Pre-fill the form when editing an existing expense.
+    final tx = widget.transaction;
+    if (tx != null) {
+      _expenseNameController.text = tx.title;
+      _expenseAmountController.text = tx.amount % 1 == 0
+          ? tx.amount.toStringAsFixed(0)
+          : tx.amount.toStringAsFixed(2);
+      _descriptionController.text = tx.description ?? "";
+      _paymentMethod = tx.paymentMethod;
+      _category = ExpenseProvider.categoryFromName(tx.category).displayName;
+      _selectedDate = tx.date;
+    }
+  }
 
   List<SelectionOption<String>> get _paymentMethodOptions => const [
     SelectionOption(
@@ -58,7 +84,9 @@ class _AddExpenseViewState extends State<AddExpenseView> {
         _selectedDate.year == now.year &&
         _selectedDate.month == now.month &&
         _selectedDate.day == now.day;
-    final formatted = DateFormat("dd/MM/yyyy").format(_selectedDate);
+    final formatted = context.read<SettingsProvider>().formatDate(
+      _selectedDate,
+    );
     return isToday ? "Today ($formatted)" : formatted;
   }
 
@@ -114,24 +142,39 @@ class _AddExpenseViewState extends State<AddExpenseView> {
       return;
     }
 
-    final amount = double.parse(
-      _expenseAmountController.text.trim().replaceAll("\$", ""),
-    );
+    final amount = FieldValidator.parseAmount(_expenseAmountController.text)!;
+    final expenses = context.read<ExpenseProvider>();
+    final settings = context.read<SettingsProvider>();
+    final title = _expenseNameController.text.trim();
+    final category = ExpenseProvider.categoryFromName(_category);
 
-    await context.read<ExpenseProvider>().addExpense(
-      title: _expenseNameController.text.trim(),
-      category: ExpenseProvider.categoryFromName(_category),
-      amount: amount,
-      date: _selectedDate,
-      paymentMethod: _paymentMethod,
-      description: _descriptionController.text.trim(),
-    );
+    if (_isEditing) {
+      await expenses.updateExpense(
+        id: widget.transaction!.id,
+        title: title,
+        category: category,
+        amount: amount,
+        date: _selectedDate,
+        paymentMethod: _paymentMethod,
+        description: _descriptionController.text,
+      );
+    } else {
+      await expenses.addExpense(
+        title: title,
+        category: category,
+        amount: amount,
+        date: _selectedDate,
+        paymentMethod: _paymentMethod,
+        description: _descriptionController.text,
+      );
+    }
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          "Saved \"${_expenseNameController.text.trim()}\" (\$${amount.toStringAsFixed(2)})",
+          "${_isEditing ? "Updated" : "Saved"} \"$title\" "
+          "(${settings.formatMoney(amount)})",
         ),
         backgroundColor: R.colors.secondaryColor,
       ),
@@ -141,10 +184,7 @@ class _AddExpenseViewState extends State<AddExpenseView> {
 
   void _showValidationSnackBar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: R.colors.redColor,
-      ),
+      SnackBar(content: Text(message), backgroundColor: R.colors.redColor),
     );
   }
 
@@ -160,7 +200,10 @@ class _AddExpenseViewState extends State<AddExpenseView> {
               left: FetchPixels.getPixelWidth(20),
               bottom: FetchPixels.getPixelHeight(10),
             ),
-            child: MyAppBar1(titleText: "Add Expense", titleFontSize: 19),
+            child: MyAppBar1(
+              titleText: _isEditing ? "Edit Expense" : "Add Expense",
+              titleFontSize: 19,
+            ),
           ),
           Expanded(
             child: SingleChildScrollView(
@@ -215,13 +258,15 @@ class _AddExpenseViewState extends State<AddExpenseView> {
                       prefixSvgIconPath: R.icons.priceTagIcon,
                       showText: "e.g., 23.50",
                       controller: _expenseAmountController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                       context: context,
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
                           return 'Please enter expense amount';
                         }
-                        final cleaned = value.trim().replaceAll("\$", "");
-                        final amount = double.tryParse(cleaned);
+                        final amount = FieldValidator.parseAmount(value);
                         if (amount == null || amount <= 0) {
                           return 'Enter a valid amount greater than 0';
                         }
@@ -269,7 +314,10 @@ class _AddExpenseViewState extends State<AddExpenseView> {
                       },
                     ),
                     getVerSpace(40),
-                    MyButton(buttonText: "Add Expense", onTap: _handleSubmit),
+                    MyButton(
+                      buttonText: _isEditing ? "Save Changes" : "Add Expense",
+                      onTap: _handleSubmit,
+                    ),
                     getVerSpace(30),
                   ],
                 ),

@@ -45,7 +45,8 @@ class ExpenseProvider extends ChangeNotifier {
   static ExpenseCategory categoryFromName(String name) {
     final normalized = name.trim().toLowerCase();
     return ExpenseCategory.values.firstWhere(
-      (c) => c.name.toLowerCase() == normalized ||
+      (c) =>
+          c.name.toLowerCase() == normalized ||
           c.displayName.toLowerCase() == normalized,
       orElse: () => ExpenseCategory.others,
     );
@@ -111,11 +112,87 @@ class ExpenseProvider extends ChangeNotifier {
     loadData();
   }
 
-  /// Deletes an expense (and its matching transaction, if present) from Hive.
-  Future<void> deleteExpense(String id) async {
+  /// Updates an expense and its transaction in place (same id).
+  Future<void> updateExpense({
+    required String id,
+    required String title,
+    required ExpenseCategory category,
+    required double amount,
+    required DateTime date,
+    required String paymentMethod,
+    String? description,
+  }) async {
+    final trimmedTitle = title.trim();
+    final trimmedDesc = description?.trim();
+    final hasDescription = trimmedDesc != null && trimmedDesc.isNotEmpty;
+    final existing = transactionById(id);
+
+    await _expenseService.updateExpense(
+      Expense(
+        id: id,
+        category: category,
+        amount: amount,
+        date: date,
+        description: hasDescription
+            ? '$trimmedTitle — $trimmedDesc'
+            : trimmedTitle,
+      ),
+    );
+    await _transactionService.updateTransaction(
+      Transaction(
+        id: id,
+        title: trimmedTitle,
+        category: category.displayName,
+        date: date,
+        amount: amount,
+        paymentMethod: paymentMethod,
+        description: hasDescription ? trimmedDesc : null,
+        status: existing?.status ?? TransactionStatus.completed,
+      ),
+    );
+    loadData();
+  }
+
+  /// Deletes an expense and its matching transaction.
+  ///
+  /// Returns what was removed so the caller can offer "Undo" through
+  /// [restoreExpense].
+  Future<DeletedExpense> deleteExpense(String id) async {
+    final removed = DeletedExpense(
+      expense: _expenses.where((e) => e.id == id).firstOrNull,
+      transaction: transactionById(id),
+    );
     await _expenseService.deleteExpense(id);
     await _transactionService.deleteTransaction(id);
     loadData();
+    return removed;
+  }
+
+  /// Puts back records returned by [deleteExpense].
+  Future<void> restoreExpense(DeletedExpense removed) async {
+    if (removed.expense != null) {
+      await _expenseService.addExpense(removed.expense!);
+    }
+    if (removed.transaction != null) {
+      await _transactionService.addTransaction(removed.transaction!);
+    }
+    loadData();
+  }
+
+  /// The transaction with [id], or `null` if it no longer exists.
+  Transaction? transactionById(String id) =>
+      _transactions.where((t) => t.id == id).firstOrNull;
+
+  /// Transactions in [category] within [period], newest first.
+  List<Transaction> transactionsForCategory(
+    ExpenseCategory category,
+    String period, {
+    DateTime? now,
+  }) {
+    return transactionsForPeriod(
+      period,
+      now: now,
+    ).where((t) => categoryFromName(t.category) == category).toList();
   }
 
   /// Standard overview/dashboard period options for picker sheets.
@@ -206,8 +283,10 @@ class ExpenseProvider extends ChangeNotifier {
 
   /// Returns total expenses amount for [period].
   double totalExpensesForPeriod(String period, {DateTime? now}) {
-    return expensesForPeriod(period, now: now)
-        .fold(0.0, (sum, expense) => sum + expense.amount);
+    return expensesForPeriod(
+      period,
+      now: now,
+    ).fold(0.0, (sum, expense) => sum + expense.amount);
   }
 
   /// Aggregates spending per category for [period].
@@ -219,7 +298,8 @@ class ExpenseProvider extends ChangeNotifier {
       for (final category in ExpenseCategory.values) category: 0.0,
     };
     for (final expense in expensesForPeriod(period, now: now)) {
-      totals[expense.category] = (totals[expense.category] ?? 0.0) + expense.amount;
+      totals[expense.category] =
+          (totals[expense.category] ?? 0.0) + expense.amount;
     }
     return totals;
   }
@@ -239,4 +319,12 @@ class ExpenseProvider extends ChangeNotifier {
         )
         .toList();
   }
+}
+
+/// Records removed by [ExpenseProvider.deleteExpense], kept for undo.
+class DeletedExpense {
+  final Expense? expense;
+  final Transaction? transaction;
+
+  const DeletedExpense({this.expense, this.transaction});
 }
