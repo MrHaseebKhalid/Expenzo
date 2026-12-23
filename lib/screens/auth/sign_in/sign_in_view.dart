@@ -1,16 +1,17 @@
 import "package:expenzo/base/constant.dart";
-import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/provider/auth_provider.dart";
+import "package:expenzo/resources/resources.dart";
 import "package:expenzo/screens/auth/email_verification/email_verification_sent_view.dart";
+import "package:expenzo/screens/auth/widgets/auth_scaffold.dart";
 import "package:expenzo/utils/routes.dart";
+import "package:expenzo/utils/validator.dart";
 import "package:expenzo/widgets/my_button.dart";
 import "package:expenzo/widgets/my_text_field.dart";
 import "package:flutter/material.dart";
 import "package:provider/provider.dart";
 
-import "../../../resources/resources.dart";
-
+/// Signs an existing account in with email and password.
 class SignInView extends StatefulWidget {
   const SignInView({super.key});
 
@@ -19,9 +20,9 @@ class SignInView extends StatefulWidget {
 }
 
 class _SignInViewState extends State<SignInView> {
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
 
   @override
   void dispose() {
@@ -30,200 +31,107 @@ class _SignInViewState extends State<SignInView> {
     super.dispose();
   }
 
-  Future<void> _handleSignIn() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+  Future<void> _submit() async {
+    final auth = context.read<AuthProvider>();
+    if (auth.isLoading) return;
+    FocusScope.of(context).unfocus();
+    if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final authProvider = context.read<AuthProvider>();
-
+    final email = _emailController.text.trim();
     try {
-      await authProvider.signInWithEmailAndPassword(
-        email: _emailController.text.trim(),
+      await auth.signInWithEmailAndPassword(
+        email: email,
         password: _passwordController.text,
       );
-
-      if (mounted) {
-        if (authProvider.isEmailVerified) {
-          AppRoutes.enterApp(context);
-        } else {
-          // Navigate to email verification screen
-          Constant.moveToNext(
-            context,
-            EmailVerificationSentView(email: _emailController.text.trim()),
-          );
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(authProvider.errorMessage ?? 'Sign in failed'),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 3),
+      if (!mounted) return;
+      if (auth.isEmailVerified) {
+        AppRoutes.enterApp(context);
+      } else {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => EmailVerificationSentView(email: email),
           ),
+          (route) => false,
         );
       }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(auth.errorMessage ?? "Couldn't sign you in"),
+          backgroundColor: R.colors.redColor,
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    var authProvider = context.watch<AuthProvider>();
-    return Scaffold(
-      resizeToAvoidBottomInset: false,
-      body: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          child: Center(
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                vertical: FetchPixels.getPixelHeight(20),
-                horizontal: FetchPixels.getPixelWidth(25),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.start,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  getVerSpace(80),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: simpleText(
-                      R.strings.welcomeText,
-                      style: R.textStyle.semiBoldInter().copyWith(fontSize: 21),
-                    ),
-                  ),
-                  getVerSpace(5),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: simpleText(
-                      R.strings.signInText,
-                      style: R.textStyle.mediumInter().copyWith(fontSize: 19),
-                    ),
-                  ),
+    final isLoading = context.watch<AuthProvider>().isLoading;
 
-                  getVerSpace(50),
-                  getTextFieldText("Email Address"),
-                  getVerSpace(10),
-                  MyTextField(
-                    controller: _emailController,
-                    showText: "example@gmail.com",
-                    prefixSvgIconPath: R.icons.mailIcon,
-                    autofillHints: const [AutofillHints.email],
-                    keyboardType: TextInputType.emailAddress,
-                    context: context,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter your email';
-                      }
-                      final emailRegex = RegExp(
-                        r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-                      );
-                      if (!emailRegex.hasMatch(value)) {
-                        return 'Please enter a valid email address';
-                      }
-                      return null;
-                    },
+    return Form(
+      key: _formKey,
+      child: AutofillGroup(
+        child: AuthScaffold(
+          showLogo: true,
+          title: "Welcome back",
+          subtitle: "Sign in to pick up where you left off.",
+          footer: AuthSwitchPrompt(
+            question: "New to Expenzo?",
+            action: "Create an account",
+            onTap: () =>
+                Navigator.of(context).pushReplacementNamed(Routes.signUp),
+          ),
+          children: [
+            const AuthFieldLabel("Email"),
+            MyTextField(
+              context: context,
+              controller: _emailController,
+              showText: "you@example.com",
+              prefixSvgIconPath: R.icons.mailIcon,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [AutofillHints.email],
+              validator: (value) =>
+                  FieldValidator.validateEmail((value ?? "").trim()),
+            ),
+            getVerSpace(18),
+            const AuthFieldLabel("Password"),
+            MyTextField(
+              context: context,
+              controller: _passwordController,
+              isPassword: true,
+              moveNext: false,
+              showText: "Your password",
+              prefixSvgIconPath: R.icons.passwordIcon,
+              autofillHints: const [AutofillHints.password],
+              onFieldSubmitted: (_) => _submit(),
+              validator: (value) =>
+                  (value ?? "").isEmpty ? "Enter your password" : null,
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                onPressed: () => Constant.navigateToRoute(
+                  context,
+                  Routes.forgetPasswordEmail,
+                ),
+                child: simpleText(
+                  "Forgot password?",
+                  style: R.textStyle.semiBoldInter().copyWith(
+                    fontSize: 14,
+                    color: R.colors.primaryColor,
                   ),
-                  getVerSpace(30),
-                  getTextFieldText("Password"),
-                  getVerSpace(10),
-                  MyTextField(
-                    controller: _passwordController,
-                    prefixSvgIconPath: R.icons.passwordIcon,
-                    moveNext: false,
-                    isPassword: true,
-                    autofillHints: const [AutofillHints.password],
-                    context: context,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter your password';
-                      }
-                      if (value.length < 6) {
-                        return 'Password must be at least 6 characters';
-                      }
-                      return null;
-                    },
-                  ),
-                  getVerSpace(5),
-
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: GestureDetector(
-                      onTap: () {
-                        Constant.navigateToRoute(
-                          context,
-                          Routes.forgetPasswordEmail,
-                        );
-                      },
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          vertical: FetchPixels.getPixelHeight(8),
-                          horizontal: FetchPixels.getPixelWidth(3),
-                        ),
-                        child: simpleText(
-                          "Forgot password?",
-                          style: R.textStyle.semiBoldInter().copyWith(
-                            fontSize: 13,
-                            color: R.colors.primaryColor,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  getVerSpace(40),
-                  MyButton(
-                    buttonText: authProvider.isLoading
-                        ? "Signing in..."
-                        : "Sign in",
-                    onTap: () {
-                      if (!authProvider.isLoading) {
-                        _handleSignIn();
-                      }
-                    },
-                  ),
-
-                  getVerSpace(30),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      simpleText(
-                        "Don’t have an account?",
-                        style: R.textStyle.regularInter().copyWith(
-                          fontSize: 14.5,
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.of(
-                            context,
-                          ).pushReplacementNamed(Routes.signUp);
-                        },
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            vertical: FetchPixels.getPixelHeight(15),
-                            horizontal: FetchPixels.getPixelWidth(5),
-                          ),
-
-                          child: simpleText(
-                            "Sign up",
-                            style: R.textStyle.semiBoldInter().copyWith(
-                              color: R.colors.primaryColor,
-                              decoration: TextDecoration.underline,
-                              decorationColor: R.colors.primaryColor,
-                              fontSize: 14.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
+            getVerSpace(12),
+            MyButton(
+              buttonText: "Sign in",
+              isLoading: isLoading,
+              onTap: _submit,
+            ),
+          ],
         ),
       ),
     );
