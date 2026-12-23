@@ -30,6 +30,15 @@ class UserSession {
   final ReminderProvider _reminders;
   final SettingsProvider _settings;
 
+  /// Erases account [uid]'s local data once the backend deleted it.
+  Future<void> deleteAccountData(String uid) async {
+    _expenses.clear();
+    _budgets.clear();
+    _reminders.clear();
+    _settings.clear();
+    await _hive.deleteUserScope(uid);
+  }
+
   /// Loads [user]'s data, or unloads everything when [user] is `null`.
   Future<void> switchTo(AppUser? user) async {
     if (user == null) {

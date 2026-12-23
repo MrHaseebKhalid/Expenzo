@@ -102,11 +102,13 @@ class HiveService {
     }
   }
 
-  /// Permanently erases the signed-in account's local data (account deletion).
-  Future<void> deleteUserScope() async {
-    final scope = _scope;
-    if (scope == null) return;
-    await closeUserScope();
+  /// Permanently erases the local data of account [uid] (account deletion).
+  ///
+  /// Works whether or not that account's boxes are currently open, because
+  /// the backend may already have signed the account out.
+  Future<void> deleteUserScope(String uid) async {
+    final scope = _sanitize(uid);
+    if (_scope == scope) await closeUserScope();
     for (final name in _userBoxNames) {
       await Hive.deleteBoxFromDisk(_scopedName(name, scope));
     }

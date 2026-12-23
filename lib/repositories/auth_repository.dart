@@ -36,6 +36,15 @@ abstract class AuthRepository {
 
   Future<void> updateDisplayName(String displayName);
 
+  /// Changes the password after re-checking [currentPassword].
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
+
+  /// Permanently deletes the signed-in account after re-checking [password].
+  Future<void> deleteAccount({required String password});
+
   Future<void> signOut();
 }
 
