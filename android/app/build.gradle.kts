@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.expenzo"
+    namespace = "com.mrhaseebkhalid.expenzo"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -22,8 +22,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://android.com).
-        applicationId = "com.example.expenzo"
+        applicationId = "com.mrhaseebkhalid.expenzo"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev.
         minSdk = flutter.minSdkVersion
