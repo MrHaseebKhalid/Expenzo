@@ -3,6 +3,7 @@ import 'package:expenzo/provider/auth_provider.dart';
 import 'package:expenzo/provider/budget_provider.dart';
 import 'package:expenzo/provider/expense_provider.dart';
 import 'package:expenzo/provider/reminder_provider.dart';
+import 'package:expenzo/provider/settings_provider.dart';
 import 'package:expenzo/repositories/auth_repository.dart';
 import 'package:expenzo/repositories/firebase_auth_repository.dart';
 import 'package:expenzo/repositories/offline_auth_repository.dart';
@@ -31,11 +32,13 @@ void main() async {
   final expenseProvider = ExpenseProvider();
   final budgetProvider = BudgetProvider();
   final reminderProvider = ReminderProvider();
+  final settingsProvider = SettingsProvider();
   final session = UserSession(
     hive: HiveService.instance,
     expenses: expenseProvider,
     budgets: budgetProvider,
     reminders: reminderProvider,
+    settings: settingsProvider,
   );
 
   runApp(
@@ -51,6 +54,7 @@ void main() async {
         ChangeNotifierProvider.value(value: expenseProvider),
         ChangeNotifierProvider.value(value: budgetProvider),
         ChangeNotifierProvider.value(value: reminderProvider),
+        ChangeNotifierProvider.value(value: settingsProvider),
       ],
       child: const MyApp(),
     ),
