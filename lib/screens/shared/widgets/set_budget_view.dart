@@ -32,7 +32,11 @@ class _BudgetCategoryConfig {
 }
 
 class SetBudgetView extends StatefulWidget {
-  const SetBudgetView({super.key});
+  const SetBudgetView({super.key, this.isOnboarding = false});
+
+  /// True when shown as the second first-run step; saving then continues to
+  /// the welcome screen instead of returning to the previous screen.
+  final bool isOnboarding;
 
   @override
   State<SetBudgetView> createState() => _SetBudgetViewState();
@@ -203,10 +207,10 @@ class _SetBudgetViewState extends State<SetBudgetView> {
       ),
     );
 
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    } else {
+    if (widget.isOnboarding) {
       Constant.navigateToRoute(context, Routes.welcome);
+    } else {
+      Navigator.of(context).pop();
     }
   }
 

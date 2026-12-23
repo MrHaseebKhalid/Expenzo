@@ -89,7 +89,7 @@ class InitialDetailsView extends StatelessWidget {
                 MyButton(
                   buttonText: "Continue",
                   onTap: () {
-                    Constant.navigateToRoute(context, Routes.setBudget);
+                    Constant.navigateToRoute(context, Routes.onboardingBudget);
                   },
                 ),
               ],

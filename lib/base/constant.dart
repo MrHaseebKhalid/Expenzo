@@ -11,9 +11,21 @@ class Constant {
     ).push(MaterialPageRoute(builder: (context) => nextScreen));
   }
 
-  static void navigateToRoute(BuildContext context, String routeName) {
-    Navigator.pushNamed(context, routeName);
-}
+  /// Pushes a named route, optionally passing [arguments] that the target
+  /// screen reads with `ModalRoute.of(context)?.settings.arguments`.
+  static Future<T?> navigateToRoute<T>(
+    BuildContext context,
+    String routeName, {
+    Object? arguments,
+  }) {
+    return Navigator.pushNamed<T>(context, routeName, arguments: arguments);
+  }
+
+  /// Replaces the whole stack with [routeName], so Back cannot return to
+  /// the screens left behind (used when crossing the auth boundary).
+  static void resetToRoute(BuildContext context, String routeName) {
+    Navigator.of(context).pushNamedAndRemoveUntil(routeName, (_) => false);
+  }
 
   static double getOpacityValues(double percentage) {
     return (percentage / 100);

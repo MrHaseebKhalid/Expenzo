@@ -8,7 +8,6 @@ import "package:flutter/material.dart";
 import "package:flutter_svg/flutter_svg.dart";
 import "package:provider/provider.dart";
 
-import "../../../base/constant.dart";
 import "../../../resources/resources.dart";
 import "../../../widgets/my_text_field.dart";
 
@@ -78,10 +77,17 @@ class _SignUpViewState extends State<SignUpView> {
         displayName: fullName,
       );
 
-      if (mounted) {
-        Constant.moveToNext(
-          context,
-          EmailVerificationSentView(email: _emailController.text.trim()),
+      if (!mounted) return;
+      // Backends without email verification sign the account straight in.
+      if (authProvider.isEmailVerified) {
+        AppRoutes.enterApp(context);
+      } else {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) =>
+                EmailVerificationSentView(email: _emailController.text.trim()),
+          ),
+          (route) => false,
         );
       }
     } catch (e) {
@@ -344,7 +350,9 @@ class _SignUpViewState extends State<SignUpView> {
                       ),
                       GestureDetector(
                         onTap: () {
-                          Constant.navigateToRoute(context, Routes.signIn);
+                          Navigator.of(
+                            context,
+                          ).pushReplacementNamed(Routes.signIn);
                         },
                         child: Padding(
                           padding: EdgeInsets.symmetric(

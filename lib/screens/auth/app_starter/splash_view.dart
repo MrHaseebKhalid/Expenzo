@@ -42,7 +42,7 @@ class _SplashViewState extends State<SplashView> {
 
     switch (_authProvider.accountState) {
       case AccountState.verified:
-        navigator.pushNamedAndRemoveUntil(Routes.appView, (route) => false);
+        AppRoutes.enterApp(context);
       case AccountState.unverified:
         navigator.pushAndRemoveUntil(
           MaterialPageRoute(
