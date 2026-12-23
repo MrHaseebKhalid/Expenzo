@@ -44,12 +44,21 @@ class FirebaseAuthRepository implements AuthRepository {
         password: password,
       );
       final user = credential.user!;
-      if (displayName.trim().isNotEmpty) {
-        await user.updateDisplayName(displayName.trim());
+      // The account exists from here on. The follow-up calls below are
+      // best-effort: if one fails (rate limit, flaky network) we still hand
+      // back the signed-in account, because failing here would show an error
+      // for an account that was created, and a retry would then hit
+      // "email already in use". The verification screen can resend the email.
+      try {
+        if (displayName.trim().isNotEmpty) {
+          await user.updateDisplayName(displayName.trim());
+        }
+        await user.sendEmailVerification();
+        await user.reload();
+      } on FirebaseAuthException catch (e) {
+        AppLogger.w('Post-register step failed: ${e.code}');
       }
-      await user.sendEmailVerification();
-      await user.reload();
-      return _toAppUser(_auth.currentUser)!;
+      return _toAppUser(_auth.currentUser ?? user)!;
     });
   }
 

@@ -21,6 +21,7 @@ class AuthProvider with ChangeNotifier {
   bool _isInitialized = false;
   bool _isLoading = false;
   String? _errorMessage;
+  String? _errorCode;
   StreamSubscription<AppUser?>? _authSubscription;
   AccountState _accountState = AccountState.guest;
 
@@ -31,6 +32,10 @@ class AuthProvider with ChangeNotifier {
   bool get isInitialized => _isInitialized;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+
+  /// Backend code of the last failure (such as `email-already-in-use`), so
+  /// screens can offer a fitting next step.
+  String? get errorCode => _errorCode;
   bool get isAuthenticated => _user != null;
   bool get isEmailVerified => _user?.emailVerified ?? false;
   AccountState get accountState => _accountState;
@@ -193,10 +198,12 @@ class AuthProvider with ChangeNotifier {
   Future<void> _run(Future<void> Function() action) async {
     _isLoading = true;
     _errorMessage = null;
+    _errorCode = null;
     notifyListeners();
     try {
       await action();
     } on AuthException catch (e) {
+      _errorCode = e.code;
       _errorMessage = _getErrorMessage(e.code);
       rethrow;
     } catch (e) {
@@ -217,12 +224,12 @@ class AuthProvider with ChangeNotifier {
   String _getErrorMessage(String code) {
     switch (code) {
       case 'user-not-found':
-        return 'No user found with this email.';
+        return 'No account uses this email. Check it, or create an account.';
       case 'wrong-password':
       case 'invalid-credential':
         return 'Incorrect email or password.';
       case 'email-already-in-use':
-        return 'Email already in use.';
+        return 'An account with this email already exists. Sign in instead.';
       case 'invalid-email':
         return 'Invalid email address.';
       case 'weak-password':
