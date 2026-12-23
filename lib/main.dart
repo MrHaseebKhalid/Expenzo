@@ -8,6 +8,7 @@ import 'package:expenzo/repositories/auth_repository.dart';
 import 'package:expenzo/repositories/firebase_auth_repository.dart';
 import 'package:expenzo/repositories/offline_auth_repository.dart';
 import 'package:expenzo/resources/resources.dart';
+import 'package:expenzo/services/budget_alerts.dart';
 import 'package:expenzo/services/firebase_service.dart';
 import 'package:expenzo/services/hive_service.dart';
 import 'package:expenzo/services/notification_service.dart';
@@ -67,6 +68,14 @@ void main() async {
         ChangeNotifierProvider.value(value: reminderProvider),
         ChangeNotifierProvider.value(value: settingsProvider),
         Provider<NotificationService>.value(value: notifications),
+        Provider(
+          create: (_) => BudgetAlertService(
+            notifications: notifications,
+            expenses: expenseProvider,
+            budgets: budgetProvider,
+            settings: settingsProvider,
+          ),
+        ),
       ],
       child: const MyApp(),
     ),
