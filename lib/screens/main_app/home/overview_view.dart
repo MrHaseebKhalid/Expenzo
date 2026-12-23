@@ -2,6 +2,7 @@ import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/provider/budget_provider.dart";
 import "package:expenzo/provider/expense_provider.dart";
+import "package:expenzo/provider/settings_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/screens/main_app/home/widgets/donut_chart_pill.dart";
 import "package:expenzo/screens/main_app/home/widgets/donut_chart/donut_chart_config.dart";
@@ -98,11 +99,15 @@ class _OverviewViewState extends State<OverviewView> {
     final budgetProvider = context.watch<BudgetProvider>();
 
     final totalBudget = budgetProvider.totalBudgetForPeriod(_selectedPeriod);
-    final totalExpenses = expenseProvider.totalExpensesForPeriod(_selectedPeriod);
+    final totalExpenses = expenseProvider.totalExpensesForPeriod(
+      _selectedPeriod,
+    );
     final netAmount = totalBudget - totalExpenses;
     final (rateLabel, rateColor) = _spendingRate(totalBudget, totalExpenses);
 
-    final liveSegments = expenseProvider.donutSegmentsForPeriod(_selectedPeriod);
+    final liveSegments = expenseProvider.donutSegmentsForPeriod(
+      _selectedPeriod,
+    );
     final hasExpenses = liveSegments.isNotEmpty;
     final chartSegments = hasExpenses
         ? liveSegments
@@ -192,7 +197,7 @@ class _OverviewViewState extends State<OverviewView> {
                       ),
                       getVerSpace(10),
                       simpleText(
-                        ExpenseProvider.formatCurrency(totalBudget),
+                        context.money(totalBudget),
                         style: R.textStyle.boldInter().copyWith(
                           fontSize: 22,
                           color: R.colors.secondaryColor,
@@ -215,7 +220,7 @@ class _OverviewViewState extends State<OverviewView> {
                       ),
                       getVerSpace(10),
                       simpleText(
-                        ExpenseProvider.formatCurrency(totalExpenses),
+                        context.money(totalExpenses),
                         style: R.textStyle.boldInter().copyWith(
                           fontSize: 22,
                           color: R.colors.redColor,
@@ -237,8 +242,8 @@ class _OverviewViewState extends State<OverviewView> {
                   getHorSpace(10),
                   simpleText(
                     netAmount >= 0
-                        ? "+${ExpenseProvider.formatCurrency(netAmount)}"
-                        : ExpenseProvider.formatCurrency(netAmount),
+                        ? "+${context.money(netAmount)}"
+                        : context.money(netAmount),
                     style: R.textStyle.boldInter().copyWith(
                       fontSize: 17,
                       color: netAmount >= 0

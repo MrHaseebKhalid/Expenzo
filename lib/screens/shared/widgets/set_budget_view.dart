@@ -3,6 +3,7 @@ import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/models/budget_model.dart";
 import "package:expenzo/provider/budget_provider.dart";
+import "package:expenzo/provider/settings_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/screens/shared/widgets/sub_category_box.dart";
 import "package:expenzo/utils/routes.dart";
@@ -116,9 +117,8 @@ class _SetBudgetViewState extends State<SetBudgetView> {
     final existingBudget = context.read<BudgetProvider>().currentMonthBudget;
     if (existingBudget != null) {
       if (existingBudget.totalBudget > 0) {
-        _totalBudgetController.text = existingBudget.totalBudget.toStringAsFixed(
-          0,
-        );
+        _totalBudgetController.text = existingBudget.totalBudget
+            .toStringAsFixed(0);
       }
       for (final category in existingBudget.categories) {
         final controller = _categoryControllers[category.name];
@@ -139,7 +139,7 @@ class _SetBudgetViewState extends State<SetBudgetView> {
   }
 
   double? _parseAmount(String raw) {
-    final cleaned = raw.trim().replaceAll("\$", "").replaceAll(",", "");
+    final cleaned = raw.trim().replaceAll(RegExp(r"[^0-9.]"), "");
     if (cleaned.isEmpty) return 0.0;
     return double.tryParse(cleaned);
   }
@@ -178,11 +178,12 @@ class _SetBudgetViewState extends State<SetBudgetView> {
       return;
     }
 
+    final settings = context.read<SettingsProvider>();
     if (enteredTotal > 0 && subTotal > enteredTotal) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            "Sub-category total (\$${subTotal.toStringAsFixed(0)}) exceeds total budget (\$${enteredTotal.toStringAsFixed(0)})",
+            "Category budgets add up to ${settings.formatMoney(subTotal)}, more than the total budget of ${settings.formatMoney(enteredTotal)}",
           ),
           backgroundColor: R.colors.redColor,
         ),
@@ -201,7 +202,7 @@ class _SetBudgetViewState extends State<SetBudgetView> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          "Monthly budget of \$${totalBudget.toStringAsFixed(0)} saved",
+          "Monthly budget of ${settings.formatMoney(totalBudget)} saved",
         ),
         backgroundColor: R.colors.secondaryColor,
       ),
@@ -261,7 +262,7 @@ class _SetBudgetViewState extends State<SetBudgetView> {
                           prefixSvgIconPath: R.icons.priceTagIcon,
                           prefixSvgIconColor: R.colors.iconColor,
                           prefixSvgIconSize: 22,
-                          showText: "e.g., \$3400",
+                          showText: "e.g., 3400",
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
                               return null;

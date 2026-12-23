@@ -10,7 +10,6 @@ import "package:expenzo/widgets/my_button.dart";
 import "package:expenzo/widgets/my_container.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/flutter_svg.dart";
-import "package:intl/intl.dart";
 import "package:provider/provider.dart";
 
 class ReminderDetailView extends StatefulWidget {
@@ -210,7 +209,7 @@ class _ReminderDetailViewState extends State<ReminderDetailView> {
 
     final liveStatus = ReminderProvider.resolveStatus(reminder);
     final isCompleted = liveStatus == ReminderStatus.completed;
-    final formattedDate = DateFormat("dd/MM/yyyy").format(reminder.finalDate);
+    final formattedDate = context.date(reminder.finalDate);
     final daysLeft = ReminderProvider.calculateDaysLeft(reminder.finalDate);
     final daysLeftValue = isCompleted
         ? "Completed"

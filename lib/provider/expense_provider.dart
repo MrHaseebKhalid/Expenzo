@@ -249,17 +249,8 @@ class ExpenseProvider extends ChangeNotifier {
         return '${DateFormat('MMM').format(threeMonthsAgo)} – ${DateFormat('MMM yyyy').format(current)}';
       case 'This month':
       default:
-        return 'Till today — ${DateFormat('dd/MM/yy').format(current)}';
+        return 'Till today, ${DateFormat('d MMM').format(current)}';
     }
-  }
-
-  /// Formats a dollar amount cleanly without trailing .00 for whole numbers.
-  static String formatCurrency(double amount) {
-    final absVal = amount.abs();
-    final formatted = absVal % 1 == 0
-        ? absVal.toStringAsFixed(0)
-        : absVal.toStringAsFixed(2);
-    return amount < 0 ? '-\$$formatted' : '\$$formatted';
   }
 
   /// Computes inclusive start and exclusive end dates for named UI periods.

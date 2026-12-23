@@ -4,6 +4,7 @@ import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/models/expense_model.dart";
 import "package:expenzo/provider/budget_provider.dart";
 import "package:expenzo/provider/expense_provider.dart";
+import "package:expenzo/provider/settings_provider.dart";
 import "package:expenzo/resources/resources.dart";
 import "package:expenzo/utils/routes.dart";
 import "package:expenzo/widgets/my_app_bar1.dart";
@@ -86,7 +87,7 @@ class _ExpenseHistoryViewState extends State<ExpenseHistoryView> {
             ),
             getVerSpace(4),
             simpleText(
-              ExpenseProvider.formatCurrency(spent),
+              context.money(spent),
               style: R.textStyle.mediumInter().copyWith(
                 fontSize: 12,
                 color: R.colors.dimTextColor,
@@ -105,7 +106,9 @@ class _ExpenseHistoryViewState extends State<ExpenseHistoryView> {
     final categoryTotals = expenseProvider.categoryTotalsForPeriod(
       _selectedPeriod,
     );
-    final totalExpenses = expenseProvider.totalExpensesForPeriod(_selectedPeriod);
+    final totalExpenses = expenseProvider.totalExpensesForPeriod(
+      _selectedPeriod,
+    );
     final monthKey = budgetProvider.currentMonthKey;
 
     return Scaffold(
@@ -146,9 +149,7 @@ class _ExpenseHistoryViewState extends State<ExpenseHistoryView> {
                       Flexible(
                         child: simpleText(
                           "By category budget",
-                          style: R.textStyle.boldInter().copyWith(
-                            fontSize: 16,
-                          ),
+                          style: R.textStyle.boldInter().copyWith(fontSize: 16),
                         ),
                       ),
                       InkWell(

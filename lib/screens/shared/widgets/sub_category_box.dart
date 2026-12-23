@@ -65,7 +65,7 @@ class SubCategoryBox extends StatelessWidget {
             prefixSvgIconPath: R.icons.priceTagIcon,
             prefixSvgIconColor: R.colors.iconColor,
             prefixSvgIconSize: 22,
-            showText: "e.g., \$$hintText",
+            showText: "e.g., $hintText",
             validator:
                 validator ??
                 (value) {
