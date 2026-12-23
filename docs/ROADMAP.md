@@ -57,13 +57,14 @@ Goal: a clean, testable core that every later phase builds on.
 - Consistent feedback (snackbars, dialogs) and accurate copy (FAQs, labels).
 - App name, launcher label and splash branding.
 
-## Phase 4 — Platform features ⏳
+## Phase 4 — Platform features ✅
 
 - Local notifications for reminders (scheduled, rescheduled and cancelled with
   the reminder).
+- Budget alerts when an expense pushes a budget past the chosen threshold.
 - Export expenses to CSV and share them.
-- Optional cloud backup of each user's data to Cloud Firestore, switched on by
-  the Firebase configuration.
+- Automatic cloud backup of each user's data to Cloud Firestore, restored on
+  a new device, and deleted with the account.
 
 ## Phase 5 — Quality & release prep ⏳
 
