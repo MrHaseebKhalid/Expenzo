@@ -160,6 +160,24 @@ jobs:
         if: steps.signing.outputs.signed == 'true'
         run: flutter build appbundle --release
 
+      # Android only installs an update signed with the same key as the
+      # installed app. Fail the build if the signed APK's certificate isn't
+      # the one v1.0.0 shipped with, instead of releasing an update that
+      # can't install over it.
+      - name: Check the signing certificate
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          EXPECTED_CERT_SHA256: aa82aea7d4cc4095fc04eefb9ed363aa89f8002e014760d82f89fa4348239447
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          ACTUAL=$("$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk \
+            | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
+          echo "Signing certificate SHA-256: $ACTUAL"
+          if [ "$ACTUAL" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::APK is signed with a different key than v1.0.0 ($ACTUAL)"
+            exit 1
+          fi
+
       - name: Rename APK
         run: mv build/app/outputs/flutter-apk/app-release.apk "build/app/outputs/flutter-apk/expenzo-${GITHUB_REF_NAME//\//-}.apk"
 
