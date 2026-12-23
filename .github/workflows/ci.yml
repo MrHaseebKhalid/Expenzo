@@ -94,12 +94,14 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          # Each line runs on its own; uninstalling between files gives each
-          # one a fresh install, like a new user.
+          # Each line runs on its own. The Firebase test goes first: it signs
+          # out and deletes its account, leaving no on-device accounts, so the
+          # offline flow still starts like a new user. (adb uninstall and
+          # pm clear both fail on this image while the test runner holds
+          # the app, so the order does the isolation instead.)
           script: |
-            flutter test integration_test/app_flow_test.dart -d emulator-5554
-            adb uninstall com.mrhaseebkhalid.expenzo || true
             flutter test integration_test/firebase_signup_test.dart -d emulator-5554
+            flutter test integration_test/app_flow_test.dart -d emulator-5554
 
   build-apk:
     name: Build APK
