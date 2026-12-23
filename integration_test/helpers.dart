@@ -16,15 +16,35 @@ Future<void> waitFor(
     await tester.pump(const Duration(milliseconds: 200));
     if (finder.evaluate().isNotEmpty) return;
   }
-  throw TestFailure('Timed out after $timeout waiting for $finder');
+  throw TestFailure(
+    'Timed out after $timeout waiting for $finder.\n'
+    'Visible text: ${visibleText().join(' | ')}\n'
+    'Field values: ${fieldValues().join(' | ')}',
+  );
 }
+
+/// Every piece of text on screen, for failure messages.
+List<String> visibleText() => [
+  for (final element in find.byType(Text).evaluate())
+    (element.widget as Text).data ??
+        (element.widget as Text).textSpan?.toPlainText() ??
+        '',
+  for (final element in find.byType(RichText).evaluate())
+    (element.widget as RichText).text.toPlainText(),
+].where((text) => text.trim().isNotEmpty).toSet().toList();
+
+/// The current contents of every text field, for failure messages.
+List<String> fieldValues() => [
+  for (final element in find.byType(EditableText).evaluate())
+    '"${(element.widget as EditableText).controller.text}"',
+];
 
 /// Scrolls [finder] into view, taps it and lets the result render.
 Future<void> tapOn(WidgetTester tester, Finder finder) async {
   await waitFor(tester, finder);
   await tester.ensureVisible(finder.last);
   await tester.pump(const Duration(milliseconds: 300));
-  await tester.tap(finder.last, warnIfMissed: false);
+  await tester.tap(finder.last);
   await tester.pump(const Duration(milliseconds: 600));
 }
 
@@ -34,6 +54,18 @@ Future<void> typeInto(WidgetTester tester, int index, String text) async {
   await tester.ensureVisible(field);
   await tester.enterText(field, text);
   await tester.pump(const Duration(milliseconds: 200));
+  final typed = tester
+      .widget<EditableText>(
+        find.descendant(of: field, matching: find.byType(EditableText)),
+      )
+      .controller
+      .text;
+  if (typed != text) {
+    throw TestFailure(
+      'Field $index holds "$typed" after typing "$text".\n'
+      'Field values: ${fieldValues().join(' | ')}',
+    );
+  }
 }
 
 /// Closes the keyboard so buttons under it can be tapped.
