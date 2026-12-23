@@ -115,7 +115,6 @@ lib/
 
 - **Android:** Place your Firebase config at `android/app/google-services.json`.
 - **iOS:** Place your Firebase config at `ios/Runner/GoogleService-Info.plist`.
-- **Deep Linking (Password Reset & Email Verification):** Follow [FIREBASE_DEEP_LINK_SETUP.md](./FIREBASE_DEEP_LINK_SETUP.md) for Android App Links and iOS Universal Links configuration.
 - **Security Tip:** Enforce strict Firestore and Storage Security Rules (and enable Firebase App Check) before shipping to production.
 
 ---
@@ -124,7 +123,6 @@ lib/
 
 - [Architecture Overview](./architecture.md)
 - [Roadmap](./docs/ROADMAP.md)
-- [Firebase Deep Link Setup](./FIREBASE_DEEP_LINK_SETUP.md)
 
 ---
 

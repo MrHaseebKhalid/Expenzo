@@ -21,7 +21,6 @@ import 'package:expenzo/screens/auth/app_starter/opener_view.dart';
 import 'package:expenzo/screens/auth/app_starter/splash_view.dart';
 import 'package:expenzo/screens/auth/onboarding/initial_details_view.dart';
 import 'package:expenzo/screens/auth/onboarding/welcome_view.dart';
-import 'package:expenzo/screens/auth/password_reset/enter_new_password_view.dart';
 import 'package:expenzo/screens/auth/password_reset/forget_password_email_view.dart';
 import 'package:expenzo/screens/auth/sign_in/sign_in_view.dart';
 import 'package:expenzo/screens/shared/widgets/set_budget_view.dart';
@@ -34,9 +33,6 @@ class Routes {
   static const String signIn = '/sign-in';
   static const String signUp = '/sign-up';
   static const String forgetPasswordEmail = '/forget-password-email';
-  static const String enterNewPassword = '/enter-new-password';
-  static const String verification = '/verification';
-  static const String confirmation = '/confirmation';
   static const String welcome = '/welcome';
   static const String initialDetails = '/initial-details';
   static const String setBudget = '/set-budget';
@@ -87,7 +83,6 @@ class AppRoutes {
       Routes.initialDetails: (context) => const InitialDetailsView(),
       Routes.setBudget: (context) => const SetBudgetView(),
       Routes.forgetPasswordEmail: (context) => const ForgetPasswordEmailView(),
-      Routes.enterNewPassword: (context) => const EnterNewPasswordView(),
 
       // App view
       Routes.appView: (context) => const AppView(),
