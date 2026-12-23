@@ -22,7 +22,7 @@ Status legend: ✅ done · 🚧 in progress · ⏳ planned
   - A second, unused repository layer and several unused models/packages
     duplicated the real data layer.
 
-## Phase 1 — Architecture & foundations ⏳
+## Phase 1 — Architecture & foundations ✅
 
 Goal: a clean, testable core that every later phase builds on.
 

@@ -121,7 +121,7 @@ lib/
 
 ## Documentation
 
-- [Architecture Overview](./architecture.md)
+- [Architecture](./docs/ARCHITECTURE.md)
 - [Roadmap](./docs/ROADMAP.md)
 
 ---
