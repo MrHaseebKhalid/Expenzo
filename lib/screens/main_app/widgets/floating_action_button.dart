@@ -60,6 +60,9 @@ class MyFloatingActionButtonState extends State<MyFloatingActionButton>
   Widget build(BuildContext context) {
     return FloatingActionButton(
       onPressed: widget.onTap,
+      // Read by screen readers (the icon alone says nothing) and shown on
+      // long-press.
+      tooltip: widget.isOpen ? "Close menu" : "Add",
       backgroundColor: R.colors.primaryColor,
       shape: CircleBorder(),
       child: AnimatedBuilder(
