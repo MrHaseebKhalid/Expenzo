@@ -1,4 +1,3 @@
-import "package:expenzo/base/constant.dart";
 import "package:expenzo/base/resizer/fetch_pixels.dart";
 import "package:expenzo/base/widget_utils.dart";
 import "package:expenzo/provider/auth_provider.dart";
@@ -17,7 +16,7 @@ class WelcomeView extends StatelessWidget {
     await context.read<SettingsProvider>().update(
       (s) => s.copyWith(onboardingComplete: true),
     );
-    if (context.mounted) Constant.resetToRoute(context, Routes.appView);
+    if (context.mounted) AppRoutes.openHome(context);
   }
 
   @override

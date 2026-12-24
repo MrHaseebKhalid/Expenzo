@@ -1,3 +1,4 @@
+import 'package:expenzo/provider/app_provider.dart';
 import 'package:expenzo/models/reminder_model.dart';
 import 'package:expenzo/models/transaction_model.dart';
 import 'package:expenzo/screens/main_app/app_view.dart';
@@ -135,9 +136,18 @@ class AppRoutes {
   /// it has not chosen its preferences and budget yet.
   static void enterApp(BuildContext context) {
     final onboarded = context.read<SettingsProvider>().onboardingComplete;
-    Constant.resetToRoute(
-      context,
-      onboarded ? Routes.appView : Routes.initialDetails,
-    );
+    if (onboarded) {
+      openHome(context);
+    } else {
+      Constant.resetToRoute(context, Routes.initialDetails);
+    }
+  }
+
+  /// Opens the main app on its Home tab. The selected tab lives in
+  /// [AppProvider], which outlives a sign-out, so without the reset the next
+  /// account would land on whichever tab the last one left open.
+  static void openHome(BuildContext context) {
+    context.read<AppProvider>().changePageIndex(0);
+    Constant.resetToRoute(context, Routes.appView);
   }
 }
