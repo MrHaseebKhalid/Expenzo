@@ -1,10 +1,20 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Lets scheduled reminder notifications survive a reboot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Expenzo shows no ads. Firebase Analytics adds the advertising ID
+         permission by default; removing it (and turning off collection
+         below) keeps analytics anonymous, as the privacy policy says, and
+         lets the Play listing declare that no advertising ID is used. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID"
+        tools:node="remove"/>
     <application
         android:label="Expenzo"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <meta-data
+            android:name="google_analytics_adid_collection_enabled"
+            android:value="false"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"
