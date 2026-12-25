@@ -21,6 +21,13 @@ phone or a reinstall picks up where you left off.
 **Try it:** download the latest APK from
 [Releases](https://github.com/MrHaseebKhalid/Expenzo/releases).
 
+<p align="center">
+  <img src="docs/play-store/screenshots/01-overview.png" width="24%" alt="Home: budget, spending and category breakdown">
+  <img src="docs/play-store/screenshots/02-add-expense.png" width="24%" alt="Adding an expense">
+  <img src="docs/play-store/screenshots/03-budgets.png" width="24%" alt="Budget per category">
+  <img src="docs/play-store/screenshots/05-reminders.png" width="24%" alt="Bill reminders">
+</p>
+
 ---
 
 ## Features
@@ -31,7 +38,8 @@ phone or a reinstall picks up where you left off.
 - **Expenses**: add, edit and delete expenses by category and payment method,
   with Undo, transaction history, filters and sharing.
 - **Budgets**: a monthly total and per-category limits, with progress on the
-  dashboard and budget alerts when an expense crosses 75%, 90% or 100%.
+  dashboard and budget alerts when an expense crosses 75%, 90% or 100%. Each
+  new month starts with the previous month's budget.
 - **Analytics**: six months of spending against budget, monthly and daily
   trends, and insights (top category, highest expense day, change vs last month),
   drawn with `fl_chart`.
@@ -116,6 +124,7 @@ Release signing, Firebase and Google Play steps are in
 - [Architecture](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Setup & release guide](docs/SETUP.md)
+- [Google Play listing](docs/play-store/LISTING.md)
 - [Privacy policy](docs/privacy-policy.md)
 
 ---
