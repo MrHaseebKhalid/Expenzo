@@ -91,7 +91,7 @@ class _FAQsViewState extends State<FAQsView> {
                   ),
                   getVerSpace(10),
                   simpleText(
-                    "Get Answer to your questions here ✨",
+                    "Answers to common questions",
                     style: R.textStyle.boldInter().copyWith(fontSize: 15),
                   ),
                   getVerSpace(25),
