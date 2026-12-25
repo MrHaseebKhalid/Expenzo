@@ -30,7 +30,10 @@ class DonutChartConfig {
     this.valueChangeAnimationDuration = 600,
     this.pulseAnimationDuration = 400,
     this.showPercentageLabels = true,
+    // The labels are painted on a canvas, where no DefaultTextStyle applies,
+    // so the family is set here or they'd fall back to the system font.
     this.percentageLabelStyle = const TextStyle(
+      fontFamily: 'Inter',
       color: Colors.white,
       fontWeight: FontWeight.bold,
       fontSize: 13,
