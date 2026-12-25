@@ -105,49 +105,30 @@ keytool -list -v -keystore ~/expenzo-upload-keystore.jks -alias upload
 ## 4. Versioning
 
 The version is `version: <name>+<code>` in `pubspec.yaml` (currently
-`1.0.0+1`). Play needs the code to go up with every upload, for example
-`1.0.1+2`. Tagging a commit `v1.0.1` makes CI attach the APK to a GitHub
-Release.
+`1.0.1+2`). Play needs the code to go up with every upload, for example
+`1.0.2+3`. Publishing a GitHub Release with a new tag such as `v1.0.2` on
+`main` makes CI build the signed APK and attach it to that release.
 
 ## 5. Publishing on Google Play (owner)
 
+Every field the Play Console asks for (listing text, links, content rating,
+Data safety, release notes) is in
+[`play-store/LISTING.md`](play-store/LISTING.md), and the icon, feature
+graphic and screenshots are next to it. The steps:
+
 1. **Developer account**: create a Play Console account (one-time $25 fee).
-2. **Create the app**: name "Expenzo", default language English, app, free.
-3. **App content** (Policy → App content):
-   - **Privacy policy**: Play needs a public URL. [`privacy-policy.md`](privacy-policy.md)
-     is a draft to review and host, for example on mrhaseebkhalid.com.
-   - **Account deletion**: the app deletes accounts in-app (Settings → Account
-     settings → Delete Account). Play also needs a web page for deletion
-     requests: [`delete-account.md`](delete-account.md) is a draft for that
-     page.
-   - **Data safety**: see the answers below.
-   - Content rating questionnaire, target audience (18+ suits a finance
-     app), ads: none.
-4. **Store listing**: short and full description, 512×512 icon, 1024×500
-   feature graphic, at least two phone screenshots.
+2. **Create the app**: name "Expenzo: Expense Tracker", default language
+   English (United States), app, free.
+3. **App content** (Policy → App content): paste the answers from
+   LISTING.md, including the privacy policy and account deletion links.
+4. **Store listing**: paste the text and upload the graphics from
+   `docs/play-store/`.
 5. **Testing**: personal developer accounts created after 13 Nov 2023 must run
    a **closed test with at least 12 testers, opted in for 14 days in a row**,
    before they can apply for production access.
-6. Upload the signed `.aab` to the closed testing track, then production.
+6. Upload the signed `.aab` from the latest `main` build to the closed
+   testing track, then production.
 
-### Data safety answers
-
-What the app stores, for the Data safety form:
-
-| Data type (Play's name) | Collected | Why | Notes |
-| --- | --- | --- | --- |
-| Email address | Yes | Account management | Firebase Authentication |
-| Name | Yes | Account management | Display name, optional |
-| Other financial info | Yes | App functionality | Expenses, budgets and reminders the user enters; backed up to Firestore |
-| App interactions | Yes | Analytics | Firebase Analytics |
-| Crash logs, diagnostics | Yes | App functionality | Firebase Crashlytics |
-| Device or other IDs | Yes | Analytics | Firebase installation ID |
-
-- Data is encrypted in transit (HTTPS/TLS to Firebase).
-- Users can delete their account and data in the app. The cloud backup is
-  deleted first, then the account and the data on the device.
-- No data is sold or shared with third parties beyond Google Firebase as a
-  service provider.
-- Permissions declared: notifications (reminders and budget alerts) and
-  "run at startup" (to restore scheduled reminders after a reboot). No exact
-  alarms, location, contacts or camera.
+Permissions the app declares: notifications (reminders and budget alerts) and
+"run at startup" (to restore scheduled reminders after a reboot). No exact
+alarms, advertising ID, location, contacts or camera.
