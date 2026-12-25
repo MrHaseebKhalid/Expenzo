@@ -10,7 +10,6 @@ class AppStrings {
   final String secondOpenerTitle = "Analyze more, save more";
   final String secondOpenerText =
       "Set budgets, spot your spending habits and get reminded before bills are due.";
-  final String welcomeText = "Hi 👋 Welcome to Expenzo";
   final String signInText = "Sign in to your account";
   final String subCategoryText =
       "Here you can set sub budget for each category";

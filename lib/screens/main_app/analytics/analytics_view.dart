@@ -67,7 +67,7 @@ class _AnalyticsViewState extends State<AnalyticsView> {
         ),
         getVerSpace(5),
         simpleText(
-          "Control the flow of your money 💵",
+          "See where your money goes",
           style: R.textStyle.mediumInter().copyWith(
             fontSize: 14,
             color: R.colors.dimTextColor,
