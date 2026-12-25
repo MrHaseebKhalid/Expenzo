@@ -130,7 +130,7 @@ at least 12 testers for 14 days before *Production* opens.
 GitHub Actions (artifact `expenzo-aab`). Enroll in Play App Signing when asked
 and keep your upload key; CI already checks every build is signed with it.
 
-**Release name:** 1.0.1 (2)
+**Release name:** 1.0.2 (3)
 
 **Release notes** (500 max)
 

@@ -105,8 +105,8 @@ keytool -list -v -keystore ~/expenzo-upload-keystore.jks -alias upload
 ## 4. Versioning
 
 The version is `version: <name>+<code>` in `pubspec.yaml` (currently
-`1.0.1+2`). Play needs the code to go up with every upload, for example
-`1.0.2+3`. Publishing a GitHub Release with a new tag such as `v1.0.2` on
+`1.0.2+3`). Play needs the code to go up with every upload, for example
+`1.0.3+4`. Publishing a GitHub Release with a new tag such as `v1.0.3` on
 `main` makes CI build the signed APK and attach it to that release.
 
 ## 5. Publishing on Google Play (owner)
